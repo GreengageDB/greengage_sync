@@ -55,9 +55,9 @@ SELECT COUNT(*),AVG(t2.unique1) FROM tenk1 t1,
 LATERAL (SELECT t2.unique1 FROM tenk1 t2 WHERE t1.twenty = t2.unique1) t2
 WHERE t1.unique1 < 1000;
 
--- Reduce work_mem so that we see some cache evictions.  Memoize sizes its
--- cache from get_hash_memory_limit() (work_mem * hash_mem_multiplier), so
--- work_mem is the knob here, not statement_mem.  GPDB note: the eviction
+-- Reduce work_mem and hash_mem_multiplier so that we see some cache evictions.
+-- Memoize sizes its cache from get_hash_memory_limit() (work_mem * hash_mem_multiplier),
+-- so work_mem is the knob here, not statement_mem.  GPDB note: the eviction
 -- counters are computed on the segments and not sent to the QD, so we can
 -- only check the plan shape here, not the Hits/Misses/Evictions line.
 SET work_mem TO '64kB';
