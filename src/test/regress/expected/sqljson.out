@@ -76,8 +76,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123');
 -------------------------------------
  Result
    Output: JSON('123'::json)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' FORMAT JSON);
@@ -85,8 +83,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' FORMAT JSON);
 -------------------------------------
  Result
    Output: JSON('123'::json)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123'::bytea FORMAT JSON);
@@ -94,8 +90,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123'::bytea FORMAT JSON);
 -----------------------------------------------
  Result
    Output: JSON('\x313233'::bytea FORMAT JSON)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123'::bytea FORMAT JSON ENCODING UTF8);
@@ -103,8 +97,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123'::bytea FORMAT JSON ENCODING UTF8)
 -------------------------------------------------------------
  Result
    Output: JSON('\x313233'::bytea FORMAT JSON ENCODING UTF8)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' WITH UNIQUE KEYS);
@@ -112,8 +104,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' WITH UNIQUE KEYS);
 ----------------------------------------------
  Result
    Output: JSON('123'::text WITH UNIQUE KEYS)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' WITHOUT UNIQUE KEYS);
@@ -121,8 +111,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' WITHOUT UNIQUE KEYS);
 -------------------------------------
  Result
    Output: JSON('123'::json)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 SELECT JSON('123' RETURNING text);
@@ -250,8 +238,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR(123);
 -------------------------------------
  Result
    Output: JSON_SCALAR(123)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR('123');
@@ -259,8 +245,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR('123');
 -------------------------------------
  Result
    Output: JSON_SCALAR('123'::text)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR(123 RETURNING json);
@@ -329,8 +313,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SERIALIZE('{}');
 -----------------------------------------------------
  Result
    Output: JSON_SERIALIZE('{}'::json RETURNING text)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SERIALIZE('{}' RETURNING bytea);
@@ -338,8 +320,6 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SERIALIZE('{}' RETURNING bytea);
 ------------------------------------------------------
  Result
    Output: JSON_SERIALIZE('{}'::json RETURNING bytea)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 -- JSON_OBJECT()
@@ -971,8 +951,6 @@ SELECT JSON_OBJECT('foo' : '1' FORMAT JSON, 'bar' : 'baz' RETURNING json);
 ------------------------------------------------------------------------------
  Result
    Output: JSON_OBJECT('foo' : '1'::json, 'bar' : 'baz'::text RETURNING json)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 CREATE VIEW json_object_view AS
@@ -988,8 +966,6 @@ SELECT JSON_ARRAY('1' FORMAT JSON, 2 RETURNING json);
 ---------------------------------------------------
  Result
    Output: JSON_ARRAY('1'::json, 2 RETURNING json)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (4 rows)
 
 CREATE VIEW json_array_view AS
@@ -1009,8 +985,6 @@ FROM generate_series(1,5) i;
    ->  Function Scan on pg_catalog.generate_series i
          Output: i
          Function Call: generate_series(1, 5)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (7 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF)
@@ -1027,8 +1001,6 @@ FROM generate_series(1,5) i;
          ->  Function Scan on pg_catalog.generate_series i
                Output: (i % 2), i
                Function Call: generate_series(1, 5)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (11 rows)
 
 CREATE VIEW json_objectagg_view AS
@@ -1050,8 +1022,6 @@ FROM generate_series(1,5) i;
    ->  Function Scan on pg_catalog.generate_series i
          Output: i
          Function Call: generate_series(1, 5)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (7 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF)
@@ -1068,8 +1038,6 @@ FROM generate_series(1,5) i;
          ->  Function Scan on pg_catalog.generate_series i
                Output: (i % 2), i
                Function Call: generate_series(1, 5)
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (11 rows)
 
 CREATE VIEW json_arrayagg_view AS
@@ -1092,8 +1060,6 @@ SELECT JSON_ARRAY(SELECT i FROM (VALUES (1), (2), (NULL), (4)) foo(i) RETURNING 
            Output: JSON_ARRAYAGG("*VALUES*".column1 RETURNING jsonb)
            ->  Values Scan on "*VALUES*"
                  Output: "*VALUES*".column1
- Optimizer: Postgres query optimizer
- Settings: optimizer = 'off'
 (9 rows)
 
 CREATE VIEW json_array_subquery_view AS
