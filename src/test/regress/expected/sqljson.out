@@ -72,15 +72,15 @@ SELECT JSON('{"a": 1, "a": 2}' WITHOUT UNIQUE KEYS);
 (1 row)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123');
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN          
+-----------------------------
  Result
    Output: JSON('123'::json)
 (2 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' FORMAT JSON);
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN          
+-----------------------------
  Result
    Output: JSON('123'::json)
 (2 rows)
@@ -107,8 +107,8 @@ EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' WITH UNIQUE KEYS);
 (2 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' WITHOUT UNIQUE KEYS);
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN          
+-----------------------------
  Result
    Output: JSON('123'::json)
 (2 rows)
@@ -118,15 +118,15 @@ ERROR:  cannot use RETURNING type text in JSON()
 LINE 1: SELECT JSON('123' RETURNING text);
                                     ^
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123');
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN          
+-----------------------------
  Result
    Output: JSON('123'::json)
 (2 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON('123' RETURNING json);
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN          
+-----------------------------
  Result
    Output: JSON('123'::json)
 (2 rows)
@@ -234,22 +234,22 @@ SELECT JSON_SCALAR('{}'::jsonb);
 (1 row)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR(123);
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN         
+----------------------------
  Result
    Output: JSON_SCALAR(123)
 (2 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR('123');
-             QUERY PLAN              
--------------------------------------
+             QUERY PLAN             
+------------------------------------
  Result
    Output: JSON_SCALAR('123'::text)
 (2 rows)
 
 EXPLAIN (VERBOSE, COSTS OFF) SELECT JSON_SCALAR(123 RETURNING json);
-             QUERY PLAN              
--------------------------------------
+         QUERY PLAN         
+----------------------------
  Result
    Output: JSON_SCALAR(123)
 (2 rows)
@@ -1150,21 +1150,21 @@ FROM
                       js                       | IS JSON | IS NOT JSON | IS VALUE | IS OBJECT | IS ARRAY | IS SCALAR | WITHOUT UNIQUE | WITH UNIQUE 
 -----------------------------------------------+---------+-------------+----------+-----------+----------+-----------+----------------+-------------
                                                |         |             |          |           |          |           |                | 
+                                               | f       | t           | f        | f         | f        | f         | f              | f
+ 123                                           | t       | f           | t        | f         | f        | t         | t              | t
  "aaa "                                        | t       | f           | t        | f         | f        | t         | t              | t
+ true                                          | t       | f           | t        | f         | f        | t         | t              | t
  null                                          | t       | f           | t        | f         | f        | t         | t              | t
  []                                            | t       | f           | t        | f         | t        | f         | t              | t
- { "a": 1, "b": null }                         | t       | f           | t        | t         | f        | f         | t              | t
- {a:1}                                         | f       | t           | f        | f         | f        | f         | f              | f
-                                               | f       | t           | f        | f         | f        | f         | f              | f
- true                                          | t       | f           | t        | f         | f        | t         | t              | t
- {}                                            | t       | f           | t        | t         | f        | f         | t              | t
- { "a": 1, "b": [{ "a": 1 }, { "a": 2 }] }     | t       | f           | t        | t         | f        | f         | t              | t
- ["a",]                                        | f       | t           | f        | f         | f        | f         | f              | f
- 123                                           | t       | f           | t        | f         | f        | t         | t              | t
  [1, "2", {}]                                  | t       | f           | t        | f         | t        | f         | t              | t
+ {}                                            | t       | f           | t        | t         | f        | f         | t              | t
+ { "a": 1, "b": null }                         | t       | f           | t        | t         | f        | f         | t              | t
  { "a": 1, "a": null }                         | t       | f           | t        | t         | f        | f         | t              | f
+ { "a": 1, "b": [{ "a": 1 }, { "a": 2 }] }     | t       | f           | t        | t         | f        | f         | t              | t
  { "a": 1, "b": [{ "a": 1, "b": 0, "a": 2 }] } | t       | f           | t        | t         | f        | f         | t              | f
  aaa                                           | f       | t           | f        | f         | f        | f         | f              | f
+ {a:1}                                         | f       | t           | f        | f         | f        | f         | f              | f
+ ["a",]                                        | f       | t           | f        | f         | f        | f         | f              | f
 (16 rows)
 
 SELECT
@@ -1181,16 +1181,16 @@ FROM
 	(SELECT js::json FROM test_is_json WHERE js IS JSON) foo(js);
                       js                       | IS JSON | IS NOT JSON | IS VALUE | IS OBJECT | IS ARRAY | IS SCALAR | WITHOUT UNIQUE | WITH UNIQUE 
 -----------------------------------------------+---------+-------------+----------+-----------+----------+-----------+----------------+-------------
+ 123                                           | t       | f           | t        | f         | f        | t         | t              | t
  "aaa "                                        | t       | f           | t        | f         | f        | t         | t              | t
+ true                                          | t       | f           | t        | f         | f        | t         | t              | t
  null                                          | t       | f           | t        | f         | f        | t         | t              | t
  []                                            | t       | f           | t        | f         | t        | f         | t              | t
- { "a": 1, "b": null }                         | t       | f           | t        | t         | f        | f         | t              | t
- true                                          | t       | f           | t        | f         | f        | t         | t              | t
- {}                                            | t       | f           | t        | t         | f        | f         | t              | t
- { "a": 1, "b": [{ "a": 1 }, { "a": 2 }] }     | t       | f           | t        | t         | f        | f         | t              | t
- 123                                           | t       | f           | t        | f         | f        | t         | t              | t
  [1, "2", {}]                                  | t       | f           | t        | f         | t        | f         | t              | t
+ {}                                            | t       | f           | t        | t         | f        | f         | t              | t
+ { "a": 1, "b": null }                         | t       | f           | t        | t         | f        | f         | t              | t
  { "a": 1, "a": null }                         | t       | f           | t        | t         | f        | f         | t              | f
+ { "a": 1, "b": [{ "a": 1 }, { "a": 2 }] }     | t       | f           | t        | t         | f        | f         | t              | t
  { "a": 1, "b": [{ "a": 1, "b": 0, "a": 2 }] } | t       | f           | t        | t         | f        | f         | t              | f
 (11 rows)
 
@@ -1208,16 +1208,16 @@ FROM
 	(SELECT js, js::bytea FROM test_is_json WHERE js IS JSON) foo(js0, js);
                       js0                      | IS JSON | IS NOT JSON | IS VALUE | IS OBJECT | IS ARRAY | IS SCALAR | WITHOUT UNIQUE | WITH UNIQUE 
 -----------------------------------------------+---------+-------------+----------+-----------+----------+-----------+----------------+-------------
- true                                          | t       | f           | t        | f         | f        | t         | t              | t
- {}                                            | t       | f           | t        | t         | f        | f         | t              | t
- { "a": 1, "b": [{ "a": 1 }, { "a": 2 }] }     | t       | f           | t        | t         | f        | f         | t              | t
+ 123                                           | t       | f           | t        | f         | f        | t         | t              | t
  "aaa "                                        | t       | f           | t        | f         | f        | t         | t              | t
+ true                                          | t       | f           | t        | f         | f        | t         | t              | t
  null                                          | t       | f           | t        | f         | f        | t         | t              | t
  []                                            | t       | f           | t        | f         | t        | f         | t              | t
- { "a": 1, "b": null }                         | t       | f           | t        | t         | f        | f         | t              | t
- 123                                           | t       | f           | t        | f         | f        | t         | t              | t
  [1, "2", {}]                                  | t       | f           | t        | f         | t        | f         | t              | t
+ {}                                            | t       | f           | t        | t         | f        | f         | t              | t
+ { "a": 1, "b": null }                         | t       | f           | t        | t         | f        | f         | t              | t
  { "a": 1, "a": null }                         | t       | f           | t        | t         | f        | f         | t              | f
+ { "a": 1, "b": [{ "a": 1 }, { "a": 2 }] }     | t       | f           | t        | t         | f        | f         | t              | t
  { "a": 1, "b": [{ "a": 1, "b": 0, "a": 2 }] } | t       | f           | t        | t         | f        | f         | t              | f
 (11 rows)
 
@@ -1235,16 +1235,16 @@ FROM
 	(SELECT js::jsonb FROM test_is_json WHERE js IS JSON) foo(js);
                  js                  | IS JSON | IS NOT JSON | IS VALUE | IS OBJECT | IS ARRAY | IS SCALAR | WITHOUT UNIQUE | WITH UNIQUE 
 -------------------------------------+---------+-------------+----------+-----------+----------+-----------+----------------+-------------
- true                                | t       | f           | t        | f         | f        | t         | t              | t
- {}                                  | t       | f           | t        | t         | f        | f         | t              | t
- {"a": 1, "b": [{"a": 1}, {"a": 2}]} | t       | f           | t        | t         | f        | f         | t              | t
+ 123                                 | t       | f           | t        | f         | f        | t         | t              | t
  "aaa "                              | t       | f           | t        | f         | f        | t         | t              | t
+ true                                | t       | f           | t        | f         | f        | t         | t              | t
  null                                | t       | f           | t        | f         | f        | t         | t              | t
  []                                  | t       | f           | t        | f         | t        | f         | t              | t
- {"a": 1, "b": null}                 | t       | f           | t        | t         | f        | f         | t              | t
- 123                                 | t       | f           | t        | f         | f        | t         | t              | t
  [1, "2", {}]                        | t       | f           | t        | f         | t        | f         | t              | t
+ {}                                  | t       | f           | t        | t         | f        | f         | t              | t
+ {"a": 1, "b": null}                 | t       | f           | t        | t         | f        | f         | t              | t
  {"a": null}                         | t       | f           | t        | t         | f        | f         | t              | t
+ {"a": 1, "b": [{"a": 1}, {"a": 2}]} | t       | f           | t        | t         | f        | f         | t              | t
  {"a": 1, "b": [{"a": 2, "b": 0}]}   | t       | f           | t        | t         | f        | f         | t              | t
 (11 rows)
 
