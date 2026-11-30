@@ -202,8 +202,7 @@ ExecDynamicBitmapHeapScan(PlanState *pstate)
 				ExecFindMatchingSubPlans(node->as_prune_state,
 										 node->ss.ps.state,
 										 list_length(plan->partOids),
-										 plan->join_prune_paramids,
-										 false);
+										 plan->join_prune_paramids);
 
 		int i = 0;
 		int partOidIdx = -1;
