@@ -892,7 +892,7 @@ createdb(ParseState *pstate, const CreatedbStmt *stmt)
 		}
 		else if (strcmp(defel->defname, "oid") == 0)
 		{
-			dboid = defGetObjectId(defel);
+			dboid = defGetInt32(defel);
 
 			/*
 			 * We don't normally permit new databases to be created with
