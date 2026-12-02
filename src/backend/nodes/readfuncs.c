@@ -587,6 +587,23 @@ _readWithClause(void)
 }
 
 /*
+ * Greengage: see the comment above _outMergeStmt() in outfuncs.c.
+ */
+static MergeStmt *
+_readMergeStmt(void)
+{
+	READ_LOCALS(MergeStmt);
+
+	READ_NODE_FIELD(relation);
+	READ_NODE_FIELD(sourceRelation);
+	READ_NODE_FIELD(joinCondition);
+	READ_NODE_FIELD(mergeWhenClauses);
+	READ_NODE_FIELD(withClause);
+
+	READ_DONE();
+}
+
+/*
  * _readMergeWhenClause
  */
 static MergeWhenClause *
@@ -596,10 +613,10 @@ _readMergeWhenClause(void)
 
 	READ_BOOL_FIELD(matched);
 	READ_ENUM_FIELD(commandType, CmdType);
+	READ_ENUM_FIELD(override, OverridingKind);
 	READ_NODE_FIELD(condition);
 	READ_NODE_FIELD(targetList);
 	READ_NODE_FIELD(values);
-	READ_ENUM_FIELD(override, OverridingKind);
 
 	READ_DONE();
 }
@@ -5258,6 +5275,8 @@ parseNodeString(void)
 		return_value = _readCTECycleClause();
 	else if (MATCH("COMMONTABLEEXPR", 15))
 		return_value = _readCommonTableExpr();
+	else if (MATCH("MERGESTMT", 10))
+		return_value = _readMergeStmt();
 	else if (MATCH("MERGEWHENCLAUSE", 15))
 		return_value = _readMergeWhenClause();
 	else if (MATCH("MERGEACTION", 11))
