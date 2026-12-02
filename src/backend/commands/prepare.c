@@ -64,7 +64,7 @@ PrepareQuery(ParseState *pstate, PrepareStmt *stmt,
 	Oid		   *argtypes = NULL;
 	int			nargs;
 	List	   *query_list;
-	NodeTag		srctag;			/* GG */
+	NodeTag		srctag;			/* GGDB */
 
 	/*
 	 * Disallow empty-string statement name (conflicts with protocol-level
@@ -83,6 +83,9 @@ PrepareQuery(ParseState *pstate, PrepareStmt *stmt,
 	rawstmt->stmt = stmt->query;
 	rawstmt->stmt_location = stmt_location;
 	rawstmt->stmt_len = stmt_len;
+
+	/* GGDB: remember original NodeTag for resource queues */
+	srctag = nodeTag(stmt->query);
 
 	/*
 	 * Create the CachedPlanSource before we do parse analysis, since it needs
@@ -119,15 +122,6 @@ PrepareQuery(ParseState *pstate, PrepareStmt *stmt,
 	 */
 	query_list = pg_analyze_and_rewrite_varparams(rawstmt, pstate->p_sourcetext,
 												  &argtypes, &nargs, NULL);
-
-	/*
-	 * GG: the plan cache, and through it the portal, keeps the node tag of the
-	 * statement being prepared, so that the resource scheduler and
-	 * gp_select_invisible can later tell a prepared SELECT from a prepared
-	 * INSERT/UPDATE/DELETE/MERGE.  The raw statement's own tag is that tag;
-	 * exec_parse_message() takes it the same way.
-	 */
-	srctag = nodeTag(stmt->query);
 
 	/* Finish filling in the CachedPlanSource */
 	CompleteCachedPlan(plansource,
