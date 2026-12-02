@@ -2798,8 +2798,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
 -- Policy requiring access to another table.
 SET SESSION AUTHORIZATION regress_rls_alice;
 CREATE TABLE z1_blacklist (a int);
-NOTICE:  Table doesn't have 'DISTRIBUTED BY' clause -- Using column named 'a' as the Greenplum Database data distribution key for this table.
-HINT:  The 'DISTRIBUTED BY' clause determines the distribution of data. Make sure column(s) chosen are the optimal data distribution key to minimize skew.
 INSERT INTO z1_blacklist VALUES (3), (4);
 CREATE POLICY p3 ON z1 AS RESTRICTIVE USING (a NOT IN (SELECT a FROM z1_blacklist));
 -- Query as role that is not owner of table but is owner of view without permissions.
@@ -2834,7 +2832,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
          SubPlan 1
            ->  Broadcast Motion 3:3  (slice2; segments: 3)
                  ->  Seq Scan on z1_blacklist
- Optimizer: Postgres query optimizer
 (7 rows)
 
 -- Query as role that is not the owner of the table or view with permissions.
@@ -2855,7 +2852,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
          SubPlan 1
            ->  Broadcast Motion 3:3  (slice2; segments: 3)
                  ->  Seq Scan on z1_blacklist
- Optimizer: Postgres query optimizer
 (7 rows)
 
 SET SESSION AUTHORIZATION regress_rls_alice;
@@ -2892,7 +2888,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
  Gather Motion 3:1  (slice1; segments: 3)
    ->  Seq Scan on z1
          Filter: f_leak(b)
- Optimizer: Postgres query optimizer
 (4 rows)
 
 -- Queries as other users.
@@ -2913,7 +2908,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
  Gather Motion 3:1  (slice1; segments: 3)
    ->  Seq Scan on z1
          Filter: (((a % 2) = 0) AND f_leak(b))
- Optimizer: Postgres query optimizer
 (4 rows)
 
 SET SESSION AUTHORIZATION regress_rls_carol;
@@ -2932,7 +2926,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
  Gather Motion 3:1  (slice1; segments: 3)
    ->  Seq Scan on z1
          Filter: (((a % 2) = 1) AND f_leak(b))
- Optimizer: Postgres query optimizer
 (4 rows)
 
 -- View and table owners are different.
@@ -2964,7 +2957,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
  Gather Motion 3:1  (slice1; segments: 3)
    ->  Seq Scan on z1
          Filter: f_leak(b)
- Optimizer: Postgres query optimizer
 (4 rows)
 
 -- Queries as other users.
@@ -3003,7 +2995,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
  Gather Motion 3:1  (slice1; segments: 3)
    ->  Seq Scan on z1
          Filter: (((a % 2) = 1) AND f_leak(b))
- Optimizer: Postgres query optimizer
 (4 rows)
 
 -- Policy requiring access to another table.
@@ -3041,7 +3032,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
          SubPlan 1
            ->  Broadcast Motion 3:3  (slice2; segments: 3)
                  ->  Seq Scan on z1_blacklist
- Optimizer: Postgres query optimizer
 (7 rows)
 
 -- Query as role that is not the owner of the table or view without permissions.
@@ -3070,7 +3060,6 @@ EXPLAIN (COSTS OFF) SELECT * FROM rls_view;
          SubPlan 1
            ->  Broadcast Motion 3:3  (slice2; segments: 3)
                  ->  Seq Scan on z1_blacklist
- Optimizer: Postgres query optimizer
 (7 rows)
 
 SET SESSION AUTHORIZATION regress_rls_bob;
