@@ -45,9 +45,7 @@ CREATE TABLE parameter_acl_gp_t (a int, b int) DISTRIBUTED BY (a);
 INSERT INTO parameter_acl_gp_t SELECT g, g FROM generate_series(1, 100) g;
 GRANT SELECT ON parameter_acl_gp_t TO PUBLIC;
 CREATE ROLE regress_paracl_u1;
-NOTICE:  resource queue required -- using default resource queue "pg_default"
 CREATE ROLE regress_paracl_u2;
-NOTICE:  resource queue required -- using default resource queue "pg_default"
 -- The first grant on a parameter creates the row
 GRANT SET ON PARAMETER log_duration TO regress_paracl_u1;
 SELECT * FROM parameter_acl_gp_nodes ORDER BY 1, 2, 3;
@@ -131,7 +129,6 @@ SELECT pg_reload_conf();
 (1 row)
 
 CREATE ROLE regress_paracl_login LOGIN;
-NOTICE:  resource queue required -- using default resource queue "pg_default"
 GRANT SET ON PARAMETER log_duration TO regress_paracl_login;
 \set paracl_superuser :USER
 \c - regress_paracl_login
