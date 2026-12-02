@@ -5041,6 +5041,25 @@ _outCommonTableExpr(StringInfo str, const CommonTableExpr *node)
 	WRITE_NODE_FIELD(ctecolcollations);
 }
 
+/*
+ * Greengage: upstream has no output function for MergeStmt, because it
+ * never serializes a raw parse tree.  A BEGIN ATOMIC function body is
+ * dispatched as one, though, and a MERGE inside it reaches
+ * serializeNode() untransformed.  There *MUST* be a matching reader in
+ * readfuncs.c.
+ */
+static void
+_outMergeStmt(StringInfo str, const MergeStmt *node)
+{
+	WRITE_NODE_TYPE("MERGESTMT");
+
+	WRITE_NODE_FIELD(relation);
+	WRITE_NODE_FIELD(sourceRelation);
+	WRITE_NODE_FIELD(joinCondition);
+	WRITE_NODE_FIELD(mergeWhenClauses);
+	WRITE_NODE_FIELD(withClause);
+}
+
 static void
 _outMergeWhenClause(StringInfo str, const MergeWhenClause *node)
 {
@@ -7119,6 +7138,9 @@ outNode(StringInfo str, const void *obj)
 				break;
 			case T_CommonTableExpr:
 				_outCommonTableExpr(str, obj);
+				break;
+			case T_MergeStmt:
+				_outMergeStmt(str, obj);
 				break;
 			case T_MergeWhenClause:
 				_outMergeWhenClause(str, obj);

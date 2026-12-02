@@ -1707,6 +1707,9 @@ _outNode(StringInfo str, void *obj)
 			case T_CommonTableExpr:
 				_outCommonTableExpr(str, obj);
 				break;
+			case T_MergeStmt:
+				_outMergeStmt(str, obj);
+				break;
 			case T_MergeWhenClause:
 				_outMergeWhenClause(str, obj);
 				break;

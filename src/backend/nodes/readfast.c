@@ -2571,6 +2571,9 @@ readNodeBinary(void)
 			case T_CommonTableExpr:
 				return_value = _readCommonTableExpr();
 				break;
+			case T_MergeStmt:
+				return_value = _readMergeStmt();
+				break;
 			case T_MergeWhenClause:
 				return_value = _readMergeWhenClause();
 				break;
