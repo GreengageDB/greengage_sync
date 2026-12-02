@@ -5208,10 +5208,15 @@ StartupXLOG(void)
 	 * on real production scenarios. See previous code that calls
 	 * SyncAllXLogFiles() for details.
 	 */
+	/*
+	 * didCrash, not ControlFile->state: InitWalRecovery() above has already
+	 * rewritten a clean standby's state to DB_IN_ARCHIVE_RECOVERY, and the
+	 * question here is whether the shutdown was clean, which only the
+	 * original state knows.
+	 */
 	if (!checkPoint.fullPageWrites &&
 		!haveBackupLabel &&
-		ControlFile->state != DB_SHUTDOWNED &&
-		ControlFile->state != DB_SHUTDOWNED_IN_RECOVERY)
+		didCrash)
 		SyncDataDirectory();
 
 	/*
