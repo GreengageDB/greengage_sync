@@ -65,7 +65,7 @@ cdbRelMaxSegSize(Relation rel)
 			Assert(PQntuples(pgresult) == 1);
 			int64		tempsize = 0;
 
-			(void) scanint8(PQgetvalue(pgresult, 0, 0), false, &tempsize);
+			tempsize = pg_strtoint64(PQgetvalue(pgresult, 0, 0));
 			if (tempsize > size)
 				size = tempsize;
 		}
