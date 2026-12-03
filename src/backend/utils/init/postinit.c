@@ -378,12 +378,17 @@ CheckMyDatabase(const char *name, bool am_superuser, bool override_allow_connect
 	char	   *iculocale;
 
 	/*
-	 * Building the syscache entry flattens the row, so a datacl long enough to
-	 * have been pushed out of line is read back from pg_database's TOAST table
-	 * right here.  That needs a registered or active snapshot, and InitPostgres
-	 * takes a transaction snapshot without pushing it; push one ourselves for
-	 * as long as we hold the row, the way upstream does elsewhere for the
-	 * catalogs whose TOAST tables are reached this early.
+	 * GGDB: Building the syscache entry flattens the row, so a datacl long
+	 * enough to have been pushed out of line is read back from pg_database's
+	 * TOAST table right here.  init_toast_snapshot() asserts
+	 * HaveRegisteredOrActiveSnapshot(), and that function as merged so far
+	 * answers false whenever more than one snapshot is registered, which is
+	 * the case during the catalog scan that loads the row.  Push an active
+	 * snapshot for as long as we hold the row, so that the check passes.
+	 *
+	 * This is a stopgap.  Upstream commit 9f4f0a0dad4 corrects the check
+	 * itself; remove this push and the pop at the end of the function when
+	 * that commit is merged.
 	 */
 	PushActiveSnapshot(GetTransactionSnapshot());
 
