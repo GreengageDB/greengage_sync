@@ -105,6 +105,9 @@ WHERE pg_class.oid=indexrelid
 	AND pg_class_2.relname = 'clstr_tst'
 	AND indisclustered;
 
+-- Verify that toast tables are clusterable
+CLUSTER pg_toast.pg_toast_826 USING pg_toast_826_index;
+
 -- Verify that clustering all tables does in fact cluster the right ones
 CREATE USER regress_clstr_user;
 CREATE TABLE clstr_1 (a INT PRIMARY KEY);
@@ -204,12 +207,89 @@ CREATE TABLE clustertest (f1 int PRIMARY KEY);
 CLUSTER clustertest USING clustertest_pkey;
 CLUSTER clustertest;
 
--- Check that partitioned tables cannot be clustered
+-- Check that partitioned tables can be clustered
 CREATE TABLE clstrpart (a int) PARTITION BY RANGE (a);
+CREATE TABLE clstrpart1 PARTITION OF clstrpart FOR VALUES FROM (1) TO (10) PARTITION BY RANGE (a);
+CREATE TABLE clstrpart11 PARTITION OF clstrpart1 FOR VALUES FROM (1) TO (5);
+CREATE TABLE clstrpart12 PARTITION OF clstrpart1 FOR VALUES FROM (5) TO (10) PARTITION BY RANGE (a);
+CREATE TABLE clstrpart2 PARTITION OF clstrpart FOR VALUES FROM (10) TO (20);
+CREATE TABLE clstrpart3 PARTITION OF clstrpart DEFAULT PARTITION BY RANGE (a);
+CREATE TABLE clstrpart33 PARTITION OF clstrpart3 DEFAULT;
+CREATE INDEX clstrpart_only_idx ON ONLY clstrpart (a);
+CLUSTER clstrpart USING clstrpart_only_idx; -- fails
+DROP INDEX clstrpart_only_idx;
 CREATE INDEX clstrpart_idx ON clstrpart (a);
-ALTER TABLE clstrpart CLUSTER ON clstrpart_idx;
+-- Check that clustering sets new relfilenodes:
+CREATE TEMP TABLE old_cluster_info AS SELECT relname, level, relfilenode, relkind FROM pg_partition_tree('clstrpart'::regclass) AS tree JOIN pg_class c ON c.oid=tree.relid ;
 CLUSTER clstrpart USING clstrpart_idx;
+CREATE TEMP TABLE new_cluster_info AS SELECT relname, level, relfilenode, relkind FROM pg_partition_tree('clstrpart'::regclass) AS tree JOIN pg_class c ON c.oid=tree.relid ;
+SELECT relname, old.level, old.relkind, old.relfilenode = new.relfilenode FROM old_cluster_info AS old JOIN new_cluster_info AS new USING (relname) ORDER BY relname COLLATE "C";
+-- Partitioned indexes aren't and can't be marked un/clustered:
+\d clstrpart
+CLUSTER clstrpart;
+ALTER TABLE clstrpart SET WITHOUT CLUSTER;
+ALTER TABLE clstrpart CLUSTER ON clstrpart_idx;
 DROP TABLE clstrpart;
+
+-- Check that CLUSTER physically orders mixed AO partitions on every segment
+CREATE TABLE clstrpart_ao (d int, p int, k int, v text)
+DISTRIBUTED BY (d)
+PARTITION BY RANGE (p);
+CREATE TABLE clstrpart_ao_row PARTITION OF clstrpart_ao
+FOR VALUES FROM (0) TO (1) USING ao_row;
+CREATE TABLE clstrpart_ao_column PARTITION OF clstrpart_ao
+FOR VALUES FROM (1) TO (2) USING ao_column;
+INSERT INTO clstrpart_ao
+SELECT g, g % 2, 1000 - g, 'value_' || g
+FROM generate_series(1, 1000) g;
+CREATE INDEX clstrpart_ao_k_idx ON clstrpart_ao USING btree (k);
+
+-- Preserve original segment placement to detect relocated or changed rows.
+CREATE TEMP TABLE clstrpart_ao_before AS
+SELECT gp_segment_id AS source_segment_id, d, p, k, v FROM clstrpart_ao
+DISTRIBUTED BY (d);
+
+-- Physical order and population must be checked for every leaf and segment.
+CREATE TEMP VIEW clstrpart_ao_order_stats AS
+SELECT tableoid, gp_segment_id, count(*) AS tuple_count,
+       count(*) FILTER (WHERE k < previous_k) AS ordering_violations
+FROM (
+    SELECT tableoid, gp_segment_id, k,
+           lag(k) OVER (
+               PARTITION BY tableoid, gp_segment_id
+               ORDER BY ctid
+           ) AS previous_k
+    FROM clstrpart_ao
+) AS physical_order
+GROUP BY tableoid, gp_segment_id;
+
+-- Descending input must produce violations before CLUSTER can prove reordering.
+SELECT count(*) = 2 * (SELECT count(*) FROM gp_segment_configuration
+                       WHERE role = 'p' AND content >= 0)
+       AND bool_and(tuple_count > 1) AS all_partitions_segments_populated,
+       bool_and(ordering_violations > 0) AS all_partitions_segments_unsorted
+FROM clstrpart_ao_order_stats;
+
+CLUSTER clstrpart_ao USING clstrpart_ao_k_idx;
+
+-- Sorted output is insufficient if any leaf or segment loses its rows.
+SELECT count(*) = 2 * (SELECT count(*) FROM gp_segment_configuration
+                       WHERE role = 'p' AND content >= 0)
+       AND bool_and(tuple_count > 1) AS all_partitions_segments_populated,
+       bool_and(ordering_violations = 0) AS all_partitions_segments_sorted
+FROM clstrpart_ao_order_stats;
+
+-- Both directions catch missing, duplicated, changed, or relocated rows.
+SELECT d, p, k, v, source_segment_id FROM clstrpart_ao_before
+EXCEPT ALL
+SELECT d, p, k, v, gp_segment_id FROM clstrpart_ao;
+SELECT d, p, k, v, gp_segment_id FROM clstrpart_ao
+EXCEPT ALL
+SELECT d, p, k, v, source_segment_id FROM clstrpart_ao_before;
+
+DROP TABLE clstrpart_ao_before;
+DROP VIEW clstrpart_ao_order_stats;
+DROP TABLE clstrpart_ao;
 
 -- Test CLUSTER with external tuplesorting
 
