@@ -180,6 +180,7 @@ CreateDatabaseUsingWalLog(Oid src_dboid, Oid dst_dboid,
 	char	   *srcpath;
 	char	   *dstpath;
 	List	   *rnodelist = NULL;
+	List	   *registered_tsids;
 	ListCell   *cell;
 	LockRelId	srcrelid;
 	LockRelId	dstrelid;
@@ -201,6 +202,7 @@ CreateDatabaseUsingWalLog(Oid src_dboid, Oid dst_dboid,
 	 * cannot work with two-phase commit (see createdb_failure_callback).
 	 */
 	ScheduleDbDirDelete(dst_dboid, dst_tsid, false);
+	registered_tsids = list_make1_oid(dst_tsid);
 
 	/* Copy relmap file from source database to the destination database. */
 	RelationMapCopy(dst_dboid, dst_tsid, srcpath, dstpath);
@@ -237,6 +239,17 @@ CreateDatabaseUsingWalLog(Oid src_dboid, Oid dst_dboid,
 		dstrnode.relNode = srcrnode.relNode;
 
 		/*
+		 * Register each destination tablespace for abort cleanup before
+		 * copying relations into it, since CreateAndCopyRelationData() skips
+		 * per-relation deletion entries.
+		 */
+		if (!list_member_oid(registered_tsids, dstrnode.spcNode))
+		{
+			ScheduleDbDirDelete(dst_dboid, dstrnode.spcNode, false);
+			registered_tsids = lappend_oid(registered_tsids, dstrnode.spcNode);
+		}
+
+		/*
 		 * Acquire locks on source and target relations before copying.
 		 *
 		 * We typically do not read relation data into shared_buffers without
@@ -257,6 +270,7 @@ CreateDatabaseUsingWalLog(Oid src_dboid, Oid dst_dboid,
 		UnlockRelationId(&dstrelid, AccessShareLock);
 	}
 
+	list_free(registered_tsids);
 	list_free_deep(rnodelist);
 }
 
