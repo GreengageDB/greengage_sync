@@ -16,13 +16,9 @@ $node->append_conf(
 # Start the PostgreSQL server
 $node->start;
 
-# Take a backup.  This used to be a backup_fs_hot() of the running server;
-# 39969e2a1e4 removed that method along with exclusive backup mode, so stop
-# around the filesystem copy, the way the same commit converted
-# 010_logical_decoding_timelines.pl.  A clean shutdown switches the WAL segment
-# and archives it (ShutdownXLOG()), so everything written below still reaches
-# the archive for the restored node to replay.
-$node->stop;
+# backup_fs_hot() was removed with exclusive backup mode, so take a cold
+# backup and restart the node to continue the test. A clean shutdown switches
+# and archives WAL, ensuring that later changes are replayed during recovery.$node->stop;
 $node->backup_fs_cold('testbackup');
 $node->start;
 
