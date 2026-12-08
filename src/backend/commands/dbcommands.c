@@ -270,6 +270,8 @@ CreateDatabaseUsingWalLog(Oid src_dboid, Oid dst_dboid,
 		UnlockRelationId(&dstrelid, AccessShareLock);
 	}
 
+	SIMPLE_FAULT_INJECTOR("create_db_after_wal_log");
+
 	list_free(registered_tsids);
 	list_free_deep(rnodelist);
 }
