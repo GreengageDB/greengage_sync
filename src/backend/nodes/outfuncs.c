@@ -3516,11 +3516,9 @@ _outCreateExternalStmt(StringInfo str, const CreateExternalStmt *node)
 	WRITE_NODE_FIELD(distributedBy);
 }
 
-#ifndef COMPILING_BINARY_FUNCS
 /*
  * GpPolicy is reachable from a PlannedStmt (intoPolicy) and from an
  * AlterTableCmd, so Debug_print_plan and friends can be asked to print one.
- * outfast.c has its own binary version of this function.
  */
 static void
 _outGpPolicy(StringInfo str, const GpPolicy *node)
@@ -3533,7 +3531,6 @@ _outGpPolicy(StringInfo str, const GpPolicy *node)
 	WRITE_ATTRNUMBER_ARRAY(attrs, node->nattrs);
 	WRITE_OID_ARRAY(opclasses, node->nattrs);
 }
-#endif /* COMPILING_BINARY_FUNCS */
 
 static void
 _outDistributedBy(StringInfo str, const DistributedBy *node)
