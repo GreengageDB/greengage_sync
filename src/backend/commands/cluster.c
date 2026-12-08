@@ -328,7 +328,8 @@ cluster_multiple_rels(List *rtcs, ClusterParams *params, ClusterStmt *stmt)
 			stmt->indexname = get_rel_name(rtc->indexOid);
 			CdbDispatchUtilityStatement((Node *) stmt,
 										DF_CANCEL_ON_ERROR|
-										DF_WITH_SNAPSHOT,
+										DF_WITH_SNAPSHOT|
+										DF_NEED_TWO_PHASE,
 										GetAssignedOidsForDispatch(),
 										NULL);
 		}
