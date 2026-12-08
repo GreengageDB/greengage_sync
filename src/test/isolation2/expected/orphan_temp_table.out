@@ -14,7 +14,7 @@ CREATE
 
 -- trigger 'before_exec_scan' panic in ExecScan
 1: SELECT * FROM test_temp_table_cleanup;
-ERROR:  fault triggered, fault name:'before_exec_scan' fault type:'panic'  (seg0 slice1 172.17.0.4:7002 pid=2100773)
+ERROR:  fault triggered, fault name:'before_exec_scan' fault type:'panic'  (seg0 slice1 172.17.0.4:7002 pid=437900)
 
 -- we should not see the temp table on the coordinator
 1: SELECT oid, relname, relnamespace FROM pg_class where relname = 'test_temp_table_cleanup';
