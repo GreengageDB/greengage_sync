@@ -18,7 +18,8 @@ $node->start;
 
 # backup_fs_hot() was removed with exclusive backup mode, so take a cold
 # backup and restart the node to continue the test. A clean shutdown switches
-# and archives WAL, ensuring that later changes are replayed during recovery.$node->stop;
+# and archives WAL, ensuring that later changes are replayed during recovery.
+$node->stop;
 $node->backup_fs_cold('testbackup');
 $node->start;
 
