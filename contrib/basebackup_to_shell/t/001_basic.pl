@@ -34,9 +34,7 @@ $node->safe_psql('postgres', 'CREATE ROLE trustworthy');
 # element of the array passed to IPC::Run interpolate the array (as it is
 # not a reference to an array)...
 #
-# GPDB: --target-gp-dbid is mandatory and main() validates it before it looks
-# at anything else, so it has to be in the defaults for the message assertions
-# below to reach their own messages.
+# GGDB: also add '--target-gp-dbid' flag here to avoid repetition.
 my @pg_basebackup_defs =
   ('pg_basebackup', '--no-sync', '-cfast', '--target-gp-dbid', '1');
 

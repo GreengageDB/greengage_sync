@@ -66,8 +66,7 @@ for my $tc (@test_configuration)
 
 		# Take a server-side backup.
 		#
-		# GPDB: --target-gp-dbid is mandatory, as everywhere else in this
-		# directory; pg_basebackup checks it before it talks to the server.
+		# GGDB: pg_basebackup requires '--target-gp-dbid' flag.
 		my @backup = (
 			'pg_basebackup', '--no-sync', '-cfast', '--target',
 			"server:$backup_path", '-Xfetch', '--target-gp-dbid', '1'

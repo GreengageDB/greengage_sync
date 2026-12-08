@@ -54,8 +54,7 @@ for my $tc (@test_configuration)
 
 		# Take backup with server compression enabled.
 		#
-		# GPDB: --target-gp-dbid is mandatory, as everywhere else in this
-		# directory; pg_basebackup checks it before it talks to the server.
+		# GGDB: pg_basebackup requires '--target-gp-dbid' flag.
 		my @backup      = (
 			'pg_basebackup', '-D', $backup_path,
 			'-Xfetch', '--no-sync', '-cfast', '-Fp',

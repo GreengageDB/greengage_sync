@@ -22,17 +22,10 @@ my $node = PostgreSQL::Test::Cluster->new('main');
 # element of the array passed to IPC::Run interpolate the array (as it is
 # not a reference to an array)...
 #
-# GPDB: --target-gp-dbid is mandatory -- pg_basebackup exits with "no target
-# dbid specified" for anything <= 0 -- so it belongs in the defaults too.  A
-# tablespace's contents land in a <dbid> subdirectory of the (mapped)
-# tablespace location, so the dbid chosen here is deliberately not the test
-# server's: a backup taken with it can never collide with the live tablespace.
-# The few tests that must collide, or that assert on the backup's tablespace
-# path, pass '--target-gp-dbid', $node_dbid after @pg_basebackup_defs; the
-# later option wins.
+# GGDB: also add '--target-gp-dbid' flag here to avoid repetition. Thought there
+# are some other tests where it is hardcoded.
 my @pg_basebackup_defs = ('pg_basebackup', '--no-sync', '-cfast',
-	'--target-gp-dbid', '123');
-
+		'--target-gp-dbid', '123');
 
 # Set umask so test directories and files are created with default permissions
 umask(0077);
@@ -47,17 +40,14 @@ $node->command_fails(['pg_basebackup', '--target-gp-dbid', '123'],
 	'pg_basebackup needs target directory specified');
 
 # Sanity checks for options
-#
-# GPDB: these assert on the message a bad --compress produces, so they have to
-# get past the --target-gp-dbid check, which main() reaches first.
 $node->command_fails_like(
-	[ 'pg_basebackup', '--target-gp-dbid', '123',
-	  '-D', "$tempdir/backup", '--compress', 'none:1' ],
+	[ 'pg_basebackup', '-D', "$tempdir/backup", '--compress', 'none:1',
+	  '--target-gp-dbid', '123' ],
 	qr/\Qcompression algorithm "none" does not accept a compression level/,
 	'failure if method "none" specified with compression level');
 $node->command_fails_like(
-	[ 'pg_basebackup', '--target-gp-dbid', '123',
-	  '-D', "$tempdir/backup", '--compress', 'none+' ],
+	[ 'pg_basebackup', '-D', "$tempdir/backup", '--compress', 'none+',
+	  '--target-gp-dbid', '123' ],
 	qr/\Qunrecognized compression algorithm "none+"/,
 	'failure on incorrect separator to define compression level');
 
@@ -158,17 +148,15 @@ for my $cft (@compression_failure_tests)
 {
 	my $cfail = quotemeta($client_fails . $cft->[1]);
 	my $sfail = quotemeta($server_fails . $cft->[1]);
-	# GPDB: --target-gp-dbid as above -- without it every one of these
-	# twenty would assert on the dbid message instead of the compression one.
 	$node->command_fails_like(
-		[ 'pg_basebackup', '--target-gp-dbid', '123',
-		  '-D', "$tempdir/backup", '--compress', $cft->[0] ],
+		[ 'pg_basebackup', '-D', "$tempdir/backup", '--compress', $cft->[0],
+		  '--target-gp-dbid', '123' ],
 		qr/$cfail/,
 		'client '. $cft->[2]);
 	$node->command_fails_like(
-		[ 'pg_basebackup', '--target-gp-dbid', '123',
-		  '-D', "$tempdir/backup", '--compress',
-		   'server-' . $cft->[0] ],
+		[ 'pg_basebackup', '-D', "$tempdir/backup", '--compress',
+		   'server-' . $cft->[0],
+		   '--target-gp-dbid', '123' ],
 		qr/$sfail/,
 		'server ' . $cft->[2]);
 }
@@ -202,6 +190,8 @@ ok(-f "$pgdata/$baseUnloggedPath",        'unlogged main fork in base');
 my $postgresOid = $node->safe_psql('postgres',
 	q{select oid from pg_database where datname = 'postgres'});
 
+# GGDB: Greengage chooses filenames for temporary relations differently,
+# see GetRelationPath()
 my @tempRelationFiles =
   qw(t_999 t_999.1 t_9999_vm t_99999_vm.1);
 
@@ -423,6 +413,9 @@ ok(-f "$pgdata/$tblspc1UnloggedPath", 'unlogged main fork in tablespace');
 
 # Create files that look like temporary relations to ensure they are ignored
 # in a tablespace.
+#
+# GGDB: Greengage chooses filenames for temporary relations differently,
+# see GetRelationPath()
 @tempRelationFiles = qw(t_888 t_888888_vm.1);
 my $tblSpc1Id = basename(
 	dirname(
@@ -437,11 +430,6 @@ foreach my $filename (@tempRelationFiles)
 		'TEMP_RELATION');
 }
 
-# GPDB: this has to run with the test server's own dbid.  pg_basebackup
-# refuses a plain-format backup whose tablespace directory is already
-# populated, and that directory is <location>/<target dbid>/<version dir> --
-# with the default dbid of @pg_basebackup_defs it would be a fresh path and
-# the backup would succeed.
 $node->command_fails(
 	[
 		@pg_basebackup_defs, '-D', "$tempdir/backup1", '-Fp',
@@ -449,8 +437,6 @@ $node->command_fails(
 	],
 	'plain format with tablespaces fails without tablespace mapping');
 
-# GPDB: likewise the test server's dbid, because every assertion below reads
-# the backup's tablespace contents out of .../tbackup/tblspc1/$node_dbid.
 $node->command_ok(
 	[
 		@pg_basebackup_defs, '-D',
@@ -491,7 +477,7 @@ SKIP:
 my ($tblspc1UnloggedBackupPath) =
   $tblspc1UnloggedPath =~ /[^\/]*\/[^\/]*\/[^\/]*$/g;
 
-ok( -f "$tempdir/tbackup/tblspc1/$node_dbid/${tblspc1UnloggedBackupPath}_init",
+ok(-f "$tempdir/tbackup/tblspc1/$node_dbid/${tblspc1UnloggedBackupPath}_init",
 	'unlogged init fork in tablespace backup');
 ok(!-f "$tempdir/tbackup/tblspc1/$node_dbid/$tblspc1UnloggedBackupPath",
 	'unlogged main fork not in tablespace backup');
