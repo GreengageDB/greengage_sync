@@ -410,12 +410,16 @@ select p from gist_tbl where circle(p,1) @> circle(point(0,0),0.95);
 -- Also check that use_physical_tlist doesn't trigger in such cases.
 explain (verbose, costs off)
 select count(*) from gist_tbl;
-                             QUERY PLAN                              
----------------------------------------------------------------------
- Aggregate
+                                   QUERY PLAN                                    
+---------------------------------------------------------------------------------
+ Finalize Aggregate
    Output: count(*)
-   ->  Index Only Scan using gist_tbl_multi_index on public.gist_tbl
-(3 rows)
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Output: (PARTIAL count(*))
+         ->  Partial Aggregate
+               Output: PARTIAL count(*)
+               ->  Index Only Scan using gist_tbl_multi_index on public.gist_tbl
+(9 rows)
 
 select count(*) from gist_tbl;
  count 
