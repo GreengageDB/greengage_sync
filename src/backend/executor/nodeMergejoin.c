@@ -1196,8 +1196,6 @@ ExecMergeJoin_guts(PlanState *pstate)
 					 *	no more inners, no more matches are possible.
 					 * ----------------
 					 */
-					if (compareResult <= 0 && !((MergeJoin*)node->js.ps.plan)->unique_outer)
-						elog(ERROR, "Mergejoin: compareResult > 0, bad plan ?");
 					innerTupleSlot = node->mj_InnerTupleSlot;
 
 					/* reload comparison data for current inner */
