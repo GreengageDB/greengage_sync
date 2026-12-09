@@ -556,7 +556,7 @@ cdbgang_parse_gpqeid_params(struct Port *port pg_attribute_unused(),
 #ifdef HAVE_INT64_TIMESTAMP
 		errno = 0;
 		PgStartTime = strtoi64(cp, &endp, 10);
-		if (errno != 0 || *endp != '\0')
+		if (errno != 0 || *endp != '\0' || cp == endp)
 			goto bad;
 #else
 		PgStartTime = strtod(cp, NULL);

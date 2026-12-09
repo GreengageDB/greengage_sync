@@ -1618,12 +1618,12 @@ aorow_compression_ratio_internal(Relation parentrel)
 			{
 				errno = 0;
 				eof = strtoi64(attr1, &endp, 10);
-				if (errno != 0 || *endp != '\0')
+				if (errno != 0 || *endp != '\0' || attr1 == endp)
 					parse_failure = true;
 
 				errno = 0;
 				eof_uncomp = strtoi64(attr2, &endp, 10);
-				if (errno != 0 || *endp != '\0')
+				if (errno != 0 || *endp != '\0' || attr2 == endp)
 					parse_failure = true;
 
 				if (parse_failure)
