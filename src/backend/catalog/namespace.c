@@ -4329,7 +4329,6 @@ DropTempTableNamespaceEntryForResetSession(Oid namespaceOid, Oid toastNamespaceO
 		elog(ERROR, "Called within a transaction");
 
 	StartTransactionCommand();
-	PushActiveSnapshot(GetTransactionSnapshot());
 
 	/* Make sure the temp namespace is valid. */
 	if (SearchSysCacheExists1(NAMESPACEOID,
@@ -4339,7 +4338,6 @@ DropTempTableNamespaceEntryForResetSession(Oid namespaceOid, Oid toastNamespaceO
 		RemoveSchemaById(toastNamespaceOid);
 	}
 
-	PopActiveSnapshot();
 	CommitTransactionCommand();
 }
 
@@ -4378,17 +4376,6 @@ ResetTempNamespace(void)
 	Oid result;
 
 	result = myTempNamespace;
-
-	/*
-	 * MPP-19973: The shmem exit callback to remove a temp
-	 * namespace may be registered. We need to remove it here as the
-	 * namespace has already been reseted. 
-	 */
-	if (before_shmem_exit_callback_registered)
-	{
-		before_shmem_exit_callback_registered = false;
-		cancel_before_shmem_exit(RemoveTempRelationsCallback, 0);
-	}
 
 	myTempNamespace = InvalidOid;
 	myTempToastNamespace = InvalidOid;
