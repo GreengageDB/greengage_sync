@@ -255,7 +255,7 @@ from gp_segment_configuration where content=0 and role='p';
 
 -- should fail after creating database directory in wal_log_ts
 create database db5 template wal_log_tpl strategy = wal_log;
-ERROR:  fault triggered, fault name:'create_db_after_wal_log' fault type:'error'  (seg0 127.0.0.1:7002 pid=12345)
+ERROR:  fault triggered, fault name:'create_db_after_wal_log' fault type:'error'
 select force_mirrors_to_catch_up();
  force_mirrors_to_catch_up 
 ---------------------------
