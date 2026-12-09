@@ -890,11 +890,6 @@ GpDropTempTables(void)
 			AbortCurrentTransaction();
 		} PG_END_TRY();
 
-		/*
-		 * The namespace is gone, so the exit-time callback that would have
-		 * dropped it has nothing left to do.  Until here it had to stay
-		 * registered: it is what finishes a deletion this function deferred.
-		 */
 		CancelRemoveTempRelationsCallback();
 	}
 }
