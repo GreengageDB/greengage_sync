@@ -2049,7 +2049,6 @@ ERROR:  Triggers for statements are not yet supported
 Partition of: trigpart FOR VALUES FROM (0) TO (1000)
 Triggers:
     trg1 AFTER INSERT ON trigpart1 FOR EACH ROW EXECUTE FUNCTION trigger_nothing(), ON TABLE trigpart
-Distributed by: (a)
 
 drop table trigpart;
 drop function trigger_nothing();

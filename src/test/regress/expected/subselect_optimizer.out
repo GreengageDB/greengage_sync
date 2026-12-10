@@ -830,7 +830,6 @@ select row(row(row(1))) = any (select row(row(1)));
            Output: (ROW(ROW(1)))
            ->  Result
                  Output: ROW(ROW(1))
- Optimizer: Postgres query optimizer
 (8 rows)
 
 select row(row(row(1))) = any (select row(row(1)));
