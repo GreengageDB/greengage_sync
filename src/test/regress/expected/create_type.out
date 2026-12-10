@@ -281,8 +281,8 @@ INSERT INTO city VALUES
 TABLE city;
   name  |       location       |        budget         
 --------+----------------------+-----------------------
- Gotham | (1100,334),(1000,34) | 123456,127,-1000,6789
  Podunk | (3,4),(1,2)          | 100,127,1000,0
+ Gotham | (1100,334),(1000,34) | 123456,127,-1000,6789
 (2 rows)
 
 -- Create & Drop type as non-superuser
