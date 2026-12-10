@@ -2,9 +2,7 @@
 -- Tests for common table expressions (WITH query, ... SELECT ...)
 --
 
---start_ignore
 set gp_cte_sharing to on;
---end_ignore
 
 -- Basic WITH
 WITH q1(x,y) AS (SELECT 1,2)
