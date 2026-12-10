@@ -3069,27 +3069,27 @@ NOTICE:  y_trigger: a = 21
 NOTICE:  y_trigger: a = 23
  a  
 ----
- 22
  21
+ 22
  23
 (3 rows)
 
 SELECT * FROM y;
  a  
 ----
-  3
-  4
-  6
-  7
- 21
- 23
-  8
-  9
- 22
   1
   2
+  3
+  4
   5
+  6
+  7
+  8
+  9
  10
+ 21
+ 22
+ 23
 (13 rows)
 
 DROP TRIGGER y_trig ON y;
@@ -3115,22 +3115,22 @@ NOTICE:  y_trigger: a = 32
 SELECT * FROM y;
  a  
 ----
-  3
-  4
-  6
-  7
- 21
- 23
-  8
-  9
- 22
- 33
   1
   2
+  3
+  4
   5
+  6
+  7
+  8
+  9
  10
+ 21
+ 22
+ 23
  31
  32
+ 33
 (16 rows)
 
 DROP TRIGGER y_trig ON y;
@@ -3162,25 +3162,25 @@ SELECT * FROM t;
 SELECT * FROM y;
  a  
 ----
-  3
-  4
-  6
-  7
- 21
- 23
- 43
-  8
-  9
- 22
- 33
   1
   2
+  3
+  4
   5
+  6
+  7
+  8
+  9
  10
+ 21
+ 22
+ 23
  31
  32
+ 33
  41
  42
+ 43
 (19 rows)
 
 DROP TRIGGER y_trig ON y;
