@@ -455,7 +455,7 @@ SELECT p1.f1, p2.f1, p1.f1 * p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1[0
 
 -- Underflow error
 SELECT p1.f1, p2.f1, p1.f1 * p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p1.f1[0] < 1;
-ERROR:  value out of range: underflow  (seg1 slice1 172.17.0.4:7003 pid=1380803)
+ERROR:  value out of range: underflow
 -- Divide by point
 SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0] BETWEEN 1 AND 1000;
         f1         |     f1     |                 ?column?                  
@@ -484,11 +484,11 @@ SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0
 
 -- Overflow error
 SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1[0] > 1000;
-ERROR:  value out of range: overflow  (seg0 slice1 172.17.0.4:7002 pid=1380804)
+ERROR:  value out of range: overflow
 -- Division by 0 error
 SELECT p1.f1, p2.f1, p1.f1 / p2.f1 FROM POINT_TBL p1, POINT_TBL p2 WHERE p2.f1 ~= '(0,0)'::point
 AND p2.f1[0] = 0;
-ERROR:  division by zero  (seg0 slice1 172.17.0.4:7002 pid=1380804)
+ERROR:  division by zero
 -- Distance to line
 SELECT p.f1, l.s, p.f1 <-> l.s AS dist_pl, l.s <-> p.f1 AS dist_lp FROM POINT_TBL p, LINE_TBL l;
         f1         |                   s                   |      dist_pl       |      dist_lp       
@@ -1778,7 +1778,6 @@ SELECT p.f1, l.s, l.s # p.f1 AS intersection
 ERROR:  operator does not exist: lseg # point
 LINE 1: SELECT p.f1, l.s, l.s # p.f1 AS intersection
                               ^
-HINT:  No operator matches the given name and argument types. You might need to add explicit type casts.
 -- Length
 SELECT s, @-@ s FROM LSEG_TBL;
                s               |   ?column?    
@@ -2925,7 +2924,7 @@ SELECT f1, f1::polygon FROM PATH_TBL WHERE isclosed(f1);
 
 -- Open path cannot be converted to polygon error
 SELECT f1, f1::polygon FROM PATH_TBL WHERE isopen(f1);
-ERROR:  open path cannot be converted to polygon  (seg0 slice1 172.17.0.4:7002 pid=1380804)
+ERROR:  open path cannot be converted to polygon
 -- Has points less than path
 SELECT p1.f1, p2.f1 FROM PATH_TBL p1, PATH_TBL p2 WHERE p1.f1 < p2.f1;
         f1         |            f1             
@@ -3571,7 +3570,7 @@ SELECT p.f1, p1.f1, p.f1 / p1.f1 FROM PATH_TBL p, POINT_TBL p1 WHERE p1.f1[0] BE
 -- Division by 0 error
 SELECT p.f1, p1.f1, p.f1 / p1.f1 FROM PATH_TBL p, POINT_TBL p1 WHERE p1.f1 ~= '(0,0)'::point
 AND p1.f1[0] = 0;
-ERROR:  division by zero  (seg0 slice1 172.17.0.4:7002 pid=1380804)
+ERROR:  division by zero
 -- Distance to path
 SELECT p1.f1, p2.f1, p1.f1 <-> p2.f1 FROM PATH_TBL p1, PATH_TBL p2;
             f1             |            f1             |    ?column?    
@@ -4367,10 +4366,10 @@ SELECT f1, polygon(8, f1) FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
 
 -- Error for insufficient number of points
 SELECT f1, polygon(1, f1) FROM CIRCLE_TBL WHERE f1 >= '<(0,0),1>';
-ERROR:  must request at least 2 points  (seg1 slice1 172.17.0.4:7003 pid=1380803)
+ERROR:  must request at least 2 points
 -- Zero radius error
 SELECT f1, polygon(10, f1) FROM CIRCLE_TBL WHERE f1 < '<(0,0),1>';
-ERROR:  cannot convert circle with radius zero to polygon  (seg1 slice1 172.17.0.4:7003 pid=1380803)
+ERROR:  cannot convert circle with radius zero to polygon
 -- Same as circle
 SELECT c1.f1, c2.f1 FROM CIRCLE_TBL c1, CIRCLE_TBL c2 WHERE c1.f1 ~= c2.f1;
        f1       |       f1       
@@ -5172,11 +5171,11 @@ SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1[0] BETW
 
 -- Overflow error
 SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1[0] > 1000;
-ERROR:  value out of range: overflow  (seg0 slice1 172.17.0.4:7002 pid=1380804)
+ERROR:  value out of range: overflow
 -- Division by 0 error
 SELECT c.f1, p.f1, c.f1 / p.f1 FROM CIRCLE_TBL c, POINT_TBL p WHERE p.f1 ~= '(0,0)'::point
 AND p.f1[0] = 0;
-ERROR:  division by zero  (seg0 slice1 172.17.0.4:7002 pid=1380804)
+ERROR:  division by zero
 -- Distance to polygon
 SELECT c.f1, p.f1, c.f1 <-> p.f1 FROM CIRCLE_TBL c, POLYGON_TBL p;
        f1       |             f1             |    ?column?    
@@ -5264,7 +5263,6 @@ SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
                ->  Index Scan using gcircleind on circle_tbl
                      Index Cond: (f1 && '<(1,-2),1>'::circle)
                      Filter: (f1 && '<(1,-2),1>'::circle)
- Optimizer: Pivotal Optimizer (GPORCA)
 (9 rows)
 
 SELECT * FROM circle_tbl WHERE f1 && circle(point(1,-2), 1)
@@ -5299,7 +5297,6 @@ SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
                ->  Index Scan using gpolygonind on polygon_tbl
                      Index Cond: (f1 @> '((1,1),(2,2),(2,1))'::polygon)
                      Filter: (f1 @> '((1,1),(2,2),(2,1))'::polygon)
- Optimizer: Pivotal Optimizer (GPORCA)
 (9 rows)
 
 SELECT * FROM polygon_tbl WHERE f1 @> '((1,1),(2,2),(2,1))'::polygon
