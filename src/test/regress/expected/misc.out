@@ -136,12 +136,12 @@ CREATE FUNCTION hobbies_by_name(hobbies_r.name%TYPE)
    LANGUAGE SQL READS SQL DATA;
 NOTICE:  type reference hobbies_r.name%TYPE converted to text
 NOTICE:  type reference hobbies_r.person%TYPE converted to text
-NOTICE:  type reference hobbies_r.name%TYPE converted to text  (seg0 172.17.0.4:7002 pid=1386677)
-NOTICE:  type reference hobbies_r.person%TYPE converted to text  (seg0 172.17.0.4:7002 pid=1386677)
-NOTICE:  type reference hobbies_r.name%TYPE converted to text  (seg2 172.17.0.4:7004 pid=1386690)
-NOTICE:  type reference hobbies_r.person%TYPE converted to text  (seg2 172.17.0.4:7004 pid=1386690)
-NOTICE:  type reference hobbies_r.name%TYPE converted to text  (seg1 172.17.0.4:7003 pid=1386678)
-NOTICE:  type reference hobbies_r.person%TYPE converted to text  (seg1 172.17.0.4:7003 pid=1386678)
+NOTICE:  type reference hobbies_r.name%TYPE converted to text
+NOTICE:  type reference hobbies_r.person%TYPE converted to text
+NOTICE:  type reference hobbies_r.name%TYPE converted to text
+NOTICE:  type reference hobbies_r.person%TYPE converted to text
+NOTICE:  type reference hobbies_r.name%TYPE converted to text
+NOTICE:  type reference hobbies_r.person%TYPE converted to text
 CREATE FUNCTION equipment(hobbies_r)
    RETURNS setof equipment_r
    AS 'select * from equipment_r where hobby = $1.name'
