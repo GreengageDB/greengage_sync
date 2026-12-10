@@ -176,13 +176,13 @@ CREATE FUNCTION equipment_named_ambiguous_2b(hobby text)
 -- everyone else does nothing.
 --
 SELECT p.name, name(p.hobbies) FROM ONLY person p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 --
 -- as above, but jeff also does post_hacking.
 --
 SELECT p.name, name(p.hobbies) FROM person* p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 --
 -- the next two queries demonstrate how functions generate bogus duplicates.
@@ -190,10 +190,10 @@ CONTEXT:  SQL function "hobbies" during startup
 --
 SELECT DISTINCT hobbies_r.name, name(hobbies_r.equipment) FROM hobbies_r
   ORDER BY 1,2;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"  (seg1 slice1 172.17.0.4:7003 pid=1386678)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"
 CONTEXT:  SQL function "equipment" during startup
 SELECT hobbies_r.name, (hobbies_r.equipment).name FROM hobbies_r;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"  (seg1 slice1 172.17.0.4:7003 pid=1386678)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"
 CONTEXT:  SQL function "equipment" during startup
 --
 -- mike needs advil and peet's coffee,
@@ -201,29 +201,29 @@ CONTEXT:  SQL function "equipment" during startup
 -- everyone else is fine.
 --
 SELECT p.name, name(p.hobbies), name(equipment(p.hobbies)) FROM ONLY person p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg1 slice1 172.17.0.4:7003 pid=1386678)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 --
 -- as above, but jeff needs advil and peet's coffee as well.
 --
 SELECT p.name, name(p.hobbies), name(equipment(p.hobbies)) FROM person* p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 --
 -- just like the last two, but make sure that the target list fixup and
 -- unflattening is being done correctly.
 --
 SELECT name(equipment(p.hobbies)), p.name, name(p.hobbies) FROM ONLY person p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 SELECT (p.hobbies).equipment.name, p.name, name(p.hobbies) FROM person* p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 SELECT (p.hobbies).equipment.name, name(p.hobbies), p.name FROM ONLY person p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg1 slice1 172.17.0.4:7003 pid=1386678)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 SELECT name(equipment(p.hobbies)), name(p.hobbies), p.name FROM person* p;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.hobbies_r"
 CONTEXT:  SQL function "hobbies" during startup
 SELECT name(equipment(hobby_construct(text 'skywalking', text 'mer')));
  name 
@@ -309,10 +309,10 @@ SELECT name(equipment(ROW('skywalking', 'mer')));
 (1 row)
 
 SELECT *, name(equipment(h.*)) FROM hobbies_r h;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"
 CONTEXT:  SQL function "equipment" during startup
 SELECT *, (equipment(CAST((h.*) AS hobbies_r))).name FROM hobbies_r h;
-ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"  (seg0 slice1 172.17.0.4:7002 pid=1386677)
+ERROR:  function cannot execute on a QE slice because it accesses relation "public.equipment_r"
 CONTEXT:  SQL function "equipment" during startup
 --
 -- functional joins
