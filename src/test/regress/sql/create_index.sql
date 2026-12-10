@@ -251,6 +251,7 @@ EXPLAIN (COSTS OFF)
 SELECT circle_center(f1), round(radius(f1)) as radius FROM gcircle_tbl ORDER BY f1 <-> '(200,300)'::point LIMIT 10;
 SELECT circle_center(f1), round(radius(f1)) as radius FROM gcircle_tbl ORDER BY f1 <-> '(200,300)'::point LIMIT 10;
 
+-- GG: upstream exercises a k-NN index scan rescanned once per row of
 -- generate_series, which is what the query was written for (a memory leak in
 -- the reordering code).  Greengage cannot plan that: the order-by operand
 -- references the outer query, and a parameter cannot cross a Motion, so
