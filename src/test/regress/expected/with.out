@@ -3067,9 +3067,9 @@ WITH t AS (
     RETURNING *
 )
 SELECT * FROM t;
-NOTICE:  y_trigger: a = 22  (seg1 slice1 172.17.0.4:7003 pid=1388598)
-NOTICE:  y_trigger: a = 21  (seg0 slice1 172.17.0.4:7002 pid=1388597)
-NOTICE:  y_trigger: a = 23  (seg0 slice1 172.17.0.4:7002 pid=1388597)
+NOTICE:  y_trigger: a = 22
+NOTICE:  y_trigger: a = 21
+NOTICE:  y_trigger: a = 23
  a  
 ----
  22
@@ -3107,9 +3107,9 @@ WITH t AS (
     RETURNING *
 )
 SELECT * FROM t LIMIT 1;
-NOTICE:  y_trigger: a = 33  (seg1 slice1 172.17.0.4:7003 pid=1388598)
-NOTICE:  y_trigger: a = 31  (seg2 slice1 172.17.0.4:7004 pid=1388599)
-NOTICE:  y_trigger: a = 32  (seg2 slice1 172.17.0.4:7004 pid=1388599)
+NOTICE:  y_trigger: a = 33
+NOTICE:  y_trigger: a = 31
+NOTICE:  y_trigger: a = 32
  a  
 ----
  31
