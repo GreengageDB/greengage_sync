@@ -84,9 +84,9 @@ COPY BINARY stud_emp_copy FROM :'filename';
 SELECT * FROM stud_emp_copy;
  name  | age |  location  | salary | manager | gpa | percent 
 -------+-----+------------+--------+---------+-----+---------
+ jeff  |  23 | (8,7.7)    |    600 | sharon  | 3.5 |        
  cim   |  30 | (10.5,4.7) |    400 |         | 3.4 |        
  linda |  19 | (0.9,6.1)  |    100 |         | 2.9 |        
- jeff  |  23 | (8,7.7)    |    600 | sharon  | 3.5 |        
 (3 rows)
 
 --
@@ -287,10 +287,10 @@ SELECT name, overpaid(emp.*) FROM emp;
 --------+----------
  sharon | t
  sam    | t
- cim    | f
- linda  | f
  bill   | t
  jeff   | f
+ cim    | f
+ linda  | f
 (6 rows)
 
 --
