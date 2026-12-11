@@ -179,11 +179,13 @@ static TupleTableSlot *internalGetUpdateNewTuple(ResultRelInfo *relinfo,
 static TupleTableSlot *ExecMerge(ModifyTableContext *context,
 								 ResultRelInfo *resultRelInfo,
 								 ItemPointer tupleid,
+								 int32 segid,
 								 bool canSetTag);
 static void ExecInitMerge(ModifyTableState *mtstate, EState *estate);
 static bool ExecMergeMatched(ModifyTableContext *context,
 							 ResultRelInfo *resultRelInfo,
 							 ItemPointer tupleid,
+							 int32 segid,
 							 bool canSetTag);
 static void ExecMergeNotMatched(ModifyTableContext *context,
 								ResultRelInfo *resultRelInfo,
@@ -2857,7 +2859,7 @@ ExecOnConflictUpdate(ModifyTableContext *context,
  */
 static TupleTableSlot *
 ExecMerge(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
-		  ItemPointer tupleid, bool canSetTag)
+		  ItemPointer tupleid, int32 segid, bool canSetTag)
 {
 	bool		matched;
 
@@ -2906,7 +2908,8 @@ ExecMerge(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
 	 */
 	matched = tupleid != NULL;
 	if (matched)
-		matched = ExecMergeMatched(context, resultRelInfo, tupleid, canSetTag);
+		matched = ExecMergeMatched(context, resultRelInfo, tupleid, segid,
+								   canSetTag);
 
 	/*
 	 * Either we were dealing with a NOT MATCHED tuple or ExecMergeMatched()
@@ -2989,7 +2992,7 @@ mergeCheckRowSegment(EState *estate, ResultRelInfo *resultRelInfo,
  */
 static bool
 ExecMergeMatched(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
-				 ItemPointer tupleid, bool canSetTag)
+				 ItemPointer tupleid, int32 segid, bool canSetTag)
 {
 	ModifyTableState *mtstate = context->mtstate;
 	TupleTableSlot *newslot;
@@ -3014,6 +3017,20 @@ ExecMergeMatched(ModifyTableContext *context, ResultRelInfo *resultRelInfo,
 	econtext->ecxt_scantuple = resultRelInfo->ri_oldTupleSlot;
 	econtext->ecxt_innertuple = context->planSlot;
 	econtext->ecxt_outertuple = NULL;
+
+	/*
+	 * GPDB: like ExecUpdate() and ExecDelete(), refuse a tuple that comes
+	 * from another segment.  A ctid is only unique within one segment, and
+	 * the plan carries gp_segment_id for the row (see
+	 * add_row_identity_columns()).
+	 */
+	if (segid != GpIdentity.segindex)
+		elog(ERROR,
+			 "distribution key of the tuple (%u, %u) doesn't belong to "
+			 "current segment (actually from seg%d)",
+			 BlockIdGetBlockNumber(&(tupleid->ip_blkid)),
+			 tupleid->ip_posid,
+			 segid);
 
 lmerge_matched:;
 
@@ -3916,7 +3933,8 @@ ExecModifyTable(PlanState *pstate)
 					context.planSlot = planSlot;
 					context.lockmode = 0;
 
-					ExecMerge(&context, node->resultRelInfo, NULL, node->canSetTag);
+					ExecMerge(&context, node->resultRelInfo, NULL, GpIdentity.segindex,
+							  node->canSetTag);
 					continue;	/* no RETURNING support yet */
 				}
 
@@ -4002,7 +4020,8 @@ ExecModifyTable(PlanState *pstate)
 						context.planSlot = planSlot;
 						context.lockmode = 0;
 
-						ExecMerge(&context, node->resultRelInfo, NULL, node->canSetTag);
+						ExecMerge(&context, node->resultRelInfo, NULL, GpIdentity.segindex,
+						          node->canSetTag);
 						continue;	/* no RETURNING support yet */
 					}
 
@@ -4284,7 +4303,8 @@ ExecModifyTable(PlanState *pstate)
 				break;
 
 			case CMD_MERGE:
-				slot = ExecMerge(&context, resultRelInfo, tupleid, node->canSetTag);
+				slot = ExecMerge(&context, resultRelInfo, tupleid, segid,
+								 node->canSetTag);
 				break;
 
 			default:
@@ -4518,6 +4538,36 @@ ExecInitModifyTable(ModifyTable *node, EState *estate, int eflags)
 						(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 							errmsg("deletes on append-only tables are not "
 								   "supported in serializable transactions")));
+		}
+
+		/*
+		 * GPDB: the MATCHED path of MERGE re-fetches the target row by TID
+		 * (table_tuple_fetch_row_version), which appendoptimized tables
+		 * cannot serve (see appendonly_fetch_row_version()).  The UPDATE
+		 * path avoids that with ExecStoreUpdateOldTuple(); MERGE has no
+		 * equivalent, because the WHEN MATCHED quals and the RLS checks read
+		 * target columns from the fetched slot.  Refuse the statement up
+		 * front; INSERT-only MERGE works.
+		 */
+		if (node->operation == CMD_MERGE &&
+			RelationIsAppendOptimized(resultRelInfo->ri_RelationDesc))
+		{
+			ListCell   *lc;
+			ListCell   *lc2;
+
+			foreach(lc, node->mergeActionLists)
+			{
+				foreach(lc2, (List *) lfirst(lc))
+				{
+					MergeAction *action = (MergeAction *) lfirst(lc2);
+
+					if (action->matched)
+						ereport(ERROR,
+								(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
+								 errmsg("MERGE with WHEN MATCHED actions is not "
+										"supported on appendoptimized relations")));
+				}
+			}
 		}
 
 		resultRelInfo++;
