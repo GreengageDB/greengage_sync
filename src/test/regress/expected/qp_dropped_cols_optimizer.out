@@ -15035,10 +15035,6 @@ DETAIL:  drop cascades to column a of table dist_key_dropped
 drop cascades to column a of table dist_key_dropped_pt
 drop cascades to column a of table dist_key_dropped_pt_1_prt_p1
 drop cascades to column a of table dist_key_dropped_pt_1_prt_p2
-NOTICE:  dropping a column that is part of the distribution policy forces a NULL distribution policy
-NOTICE:  dropping a column that is part of the distribution policy forces a NULL distribution policy
-NOTICE:  dropping a column that is part of the distribution policy forces a NULL distribution policy
-NOTICE:  dropping a column that is part of the distribution policy forces a NULL distribution policy
 \d dist_key_dropped
      Table "qp_dropped_cols.dist_key_dropped"
  Column |  Type   | Collation | Nullable | Default 
