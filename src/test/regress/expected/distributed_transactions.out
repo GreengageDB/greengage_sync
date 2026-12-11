@@ -102,13 +102,13 @@ NOTICE:  Releasing segworker group to retry broadcast.
 SELECT * FROM distxact1_3;
  a  
 ----
- 31
- 35
- 36
  38
  32
+ 31
  33
  34
+ 35
+ 36
  37
 (8 rows)
 
@@ -135,9 +135,9 @@ SET debug_dtm_action = "fail_begin_command";
 SET debug_dtm_action_target = "protocol";
 SET debug_dtm_action_protocol = "abort_prepared";
 COMMIT;
+WARNING:  the distributed transaction broadcast failed to one or more segments
 DETAIL:  gid=66802193, state=Notifying Abort Prepared
 ERROR:  Raise an error as directed by Debug_abort_after_distributed_prepared
-WARNING:  the distributed transaction broadcast failed to one or more segments
 SELECT * FROM distxact1_4;
  a 
 ---

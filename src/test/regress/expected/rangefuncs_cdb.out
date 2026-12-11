@@ -536,8 +536,8 @@ CREATE FUNCTION getfoo(int) RETURNS setof text AS 'SELECT fooname FROM foo WHERE
 SELECT * FROM getfoo(1) AS t1;
  t1  
 -----
- Joe
  Ed
+ Joe
 (2 rows)
 
 CREATE VIEW vw_getfoo AS SELECT * FROM getfoo(1);
@@ -767,10 +767,10 @@ SELECT f1, foor(f1) FROM int4_tbl;
      f1      |            foor            
 -------------+----------------------------
            0 | (-1,0z)
-  2147483647 | (2147483646,2147483647z)
- -2147483647 | (-2147483648,-2147483647z)
       123456 | (123455,123456z)
      -123456 | (-123457,-123456z)
+  2147483647 | (2147483646,2147483647z)
+ -2147483647 | (-2147483648,-2147483647z)
 (5 rows)
 
 SELECT * FROM foor(42);
@@ -790,9 +790,9 @@ AS $$select $2-1, $1::text || 'z'$$ LANGUAGE sql;
 SELECT f1, foob(f1, f1/2) FROM int4_tbl;
      f1      |            foob            
 -------------+----------------------------
+           0 | (-1,0z)
       123456 | (61727,123456z)
      -123456 | (-61729,-123456z)
-           0 | (-1,0z)
   2147483647 | (1073741822,2147483647z)
  -2147483647 | (-1073741824,-2147483647z)
 (5 rows)

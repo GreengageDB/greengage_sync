@@ -89,13 +89,13 @@ INSERT INTO SUBSELECT_TBL VALUES (8, 9, NULL);
 SELECT * FROM SUBSELECT_TBL;
  f1 | f2 | f3 
 ----+----+----
-  6 |  7 |  8
   1 |  2 |  3
-  1 |  1 |  1
   2 |  3 |  4
   3 |  4 |  5
+  1 |  1 |  1
   2 |  2 |  2
   3 |  3 |  3
+  6 |  7 |  8
   8 |  9 |   
 (8 rows)
 
@@ -113,9 +113,9 @@ SELECT f1 AS "Uncorrelated Field" FROM SUBSELECT_TBL
  Uncorrelated Field 
 --------------------
                   1
-                  1
                   2
                   3
+                  1
                   2
                   3
 (6 rows)
@@ -126,9 +126,9 @@ SELECT f1 AS "Uncorrelated Field" FROM SUBSELECT_TBL
  Uncorrelated Field 
 --------------------
                   1
-                  1
                   2
                   3
+                  1
                   2
                   3
 (6 rows)
@@ -140,8 +140,8 @@ SELECT f1, f2
  f1 | f2 
 ----+----
   1 |  2
-  8 |  9
   6 |  7
+  8 |  9
 (3 rows)
 
 -- Correlated subselects
@@ -150,12 +150,12 @@ SELECT f1 AS "Correlated Field", f2 AS "Second Field"
   WHERE f1 IN (SELECT f2 FROM SUBSELECT_TBL WHERE f1 = upper.f1);
  Correlated Field | Second Field 
 ------------------+--------------
+                1 |            2
                 2 |            3
                 3 |            4
+                1 |            1
                 2 |            2
                 3 |            3
-                1 |            2
-                1 |            1
 (6 rows)
 
 SELECT f1 AS "Correlated Field", f3 AS "Second Field"
@@ -164,9 +164,9 @@ SELECT f1 AS "Correlated Field", f3 AS "Second Field"
     (SELECT f2 FROM SUBSELECT_TBL WHERE CAST(upper.f2 AS float) = f3);
  Correlated Field | Second Field 
 ------------------+--------------
-                1 |            1
                 2 |            4
                 3 |            5
+                1 |            1
                 2 |            2
                 3 |            3
 (5 rows)
@@ -177,10 +177,10 @@ SELECT f1 AS "Correlated Field", f3 AS "Second Field"
                WHERE f2 = CAST(f3 AS integer));
  Correlated Field | Second Field 
 ------------------+--------------
-                6 |            8
                 1 |            3
                 2 |            4
                 3 |            5
+                6 |            8
 (4 rows)
 
 SELECT f1 AS "Correlated Field"
@@ -191,9 +191,9 @@ SELECT f1 AS "Correlated Field"
 ------------------
                 2
                 3
+                1
                 2
                 3
-                1
 (5 rows)
 
 --
@@ -205,11 +205,11 @@ SELECT ss.f1 AS "Correlated Field", ss.f3 AS "Second Field"
                    WHERE f1 != ss.f1 AND f1 < 2147483647);
  Correlated Field | Second Field 
 ------------------+--------------
-                6 |            8
                 2 |            4
                 3 |            5
                 2 |            2
                 3 |            3
+                6 |            8
                 8 |             
 (6 rows)
 
@@ -468,6 +468,7 @@ FROM orderstest ord;
 SELECT * FROM orders_view;
  approver_ref | po_ref | ordercanceled | Approved |  Status  | Status_OK 
 --------------+--------+---------------+----------+----------+-----------
+            1 |      1 | f             | ---      | ---      | ---
            66 |      5 | f             | Approved | PO       | PO
            66 |      6 | f             | Approved | PO       | PO
            66 |      7 | f             | Approved | PO       | PO
@@ -475,9 +476,8 @@ SELECT * FROM orders_view;
            66 |      8 | f             | Approved | PO       | PO
            66 |      1 | f             | Approved | Approved | Approved
            77 |      1 | f             | Approved | Approved | Approved
+            1 |      1 | f             | ---      | ---      | ---
            66 |      1 | f             | Approved | Approved | Approved
-            1 |      1 | f             | ---      | ---      | ---
-            1 |      1 | f             | ---      | ---      | ---
             1 |      1 | f             | ---      | ---      | ---
 (11 rows)
 
@@ -528,9 +528,9 @@ select f1, ss1 as relabel from
      from int4_tbl a) ss;
      f1      |  relabel   
 -------------+------------
+           0 | 2147607103
       123456 | 2147607103
      -123456 | 2147483647
-           0 | 2147607103
   2147483647 | 2147483647
  -2147483647 |          0
 (5 rows)
@@ -573,8 +573,8 @@ select * from float_table
   where float_col in (select num_col from numeric_table);
  float_col 
 -----------
-         2
          1
+         2
          3
 (3 rows)
 
@@ -582,10 +582,10 @@ select * from numeric_table
   where num_col in (select float_col from float_table);
          num_col         
 -------------------------
- 1.000000000000000000001
-                       3
-                       2
                        1
+ 1.000000000000000000001
+                       2
+                       3
 (4 rows)
 
 --
@@ -670,10 +670,10 @@ with q as (select max(f1) from int4_tbl group by f1 order by f1)
   select q from q;  -- order none
        q       
 ---------------
- (-123456)
- (123456)
  (-2147483647)
+ (-123456)
  (0)
+ (123456)
  (2147483647)
 (5 rows)
 
@@ -1380,8 +1380,8 @@ select (select q from
 from int4_tbl;
      q     
 -----------
- (1,2,3)
  (4,5,6.0)
+ (1,2,3)
  (4,5,6.0)
  (1,2,3)
  (4,5,6.0)
@@ -1440,10 +1440,10 @@ where b and f1 >= 0;
      f1     | b | id 
 ------------+---+----
           0 | t |  2
- 2147483647 | t |  1
- 2147483647 | t |  2
      123456 | t |  1
      123456 | t |  2
+ 2147483647 | t |  1
+ 2147483647 | t |  2
 (5 rows)
 
 --

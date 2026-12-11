@@ -128,10 +128,10 @@ WHERE p1.oid < p2.oid AND
      p1.pronargs != p2.pronargs);
  oid  |      proname      | oid  |       proname       
 ------+-------------------+------+---------------------
- 6212 | int2_matrix_accum | 6215 | float8_matrix_accum
  6212 | int2_matrix_accum | 6214 | int8_matrix_accum
- 6213 | int4_matrix_accum | 6215 | float8_matrix_accum
+ 6212 | int2_matrix_accum | 6215 | float8_matrix_accum
  6213 | int4_matrix_accum | 6214 | int8_matrix_accum
+ 6213 | int4_matrix_accum | 6215 | float8_matrix_accum
 (4 rows)
 
 -- Look for uses of different type OIDs in the argument/result type fields
@@ -1519,10 +1519,10 @@ WHERE a.aggfnoid = p.oid AND
     );
  aggfnoid |      proname       | oid  |       proname       
 ----------+--------------------+------+---------------------
-     7192 | gp_percentile_cont | 7188 | gp_percentile_final
-     7191 | gp_percentile_cont | 7188 | gp_percentile_final
-     7190 | gp_percentile_cont | 7188 | gp_percentile_final
      7189 | gp_percentile_cont | 7188 | gp_percentile_final
+     7190 | gp_percentile_cont | 7188 | gp_percentile_final
+     7191 | gp_percentile_cont | 7188 | gp_percentile_final
+     7192 | gp_percentile_cont | 7188 | gp_percentile_final
 (4 rows)
 
 -- If transfn is strict then either initval should be non-NULL, or
