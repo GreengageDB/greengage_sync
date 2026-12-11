@@ -4520,6 +4520,36 @@ ExecInitModifyTable(ModifyTable *node, EState *estate, int eflags)
 								   "supported in serializable transactions")));
 		}
 
+		/*
+		 * GPDB: the MATCHED path of MERGE re-fetches the target row by TID
+		 * (table_tuple_fetch_row_version), which appendoptimized tables
+		 * cannot serve (see appendonly_fetch_row_version()).  The UPDATE
+		 * path avoids that with ExecStoreUpdateOldTuple(); MERGE has no
+		 * equivalent, because the WHEN MATCHED quals and the RLS checks read
+		 * target columns from the fetched slot.  Refuse the statement up
+		 * front; INSERT-only MERGE works.
+		 */
+		if (node->operation == CMD_MERGE &&
+			RelationIsAppendOptimized(resultRelInfo->ri_RelationDesc))
+		{
+			ListCell   *lc;
+			ListCell   *lc2;
+
+			foreach(lc, node->mergeActionLists)
+			{
+				foreach(lc2, (List *) lfirst(lc))
+				{
+					MergeAction *action = (MergeAction *) lfirst(lc2);
+
+					if (action->matched)
+						ereport(ERROR,
+								(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
+								 errmsg("MERGE with WHEN MATCHED actions is not "
+										"supported on appendoptimized relations")));
+				}
+			}
+		}
+
 		resultRelInfo++;
 		i++;
 	}
