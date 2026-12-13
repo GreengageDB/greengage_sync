@@ -5651,7 +5651,6 @@ SELECT * FROM bla ORDER BY 1;
  * till we start porting existing fixes.
  */
 COMMIT;
-
 -- reset all
 \set AUTOCOMMIT on
 \set ON_ERROR_ROLLBACK off
