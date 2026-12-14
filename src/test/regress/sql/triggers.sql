@@ -18,22 +18,22 @@ CREATE FUNCTION autoinc ()
 CREATE FUNCTION check_primary_key ()
 	RETURNS trigger
 	AS :'refintlib'
-	LANGUAGE C;
+	LANGUAGE C READS SQL DATA;
 
 CREATE FUNCTION check_foreign_key ()
 	RETURNS trigger
 	AS :'refintlib'
-	LANGUAGE C;
+	LANGUAGE C READS SQL DATA;
 
 CREATE FUNCTION trigger_return_old ()
         RETURNS trigger
         AS :'regresslib'
-        LANGUAGE C;
+        LANGUAGE C READS SQL DATA;
 
 CREATE FUNCTION set_ttdummy (int4)
         RETURNS int4
         AS :'regresslib'
-        LANGUAGE C STRICT;
+        LANGUAGE C STRICT READS SQL DATA;
 
 create table pkeys (pkey1 int4 not null, pkey2 text not null);
 create table fkeys (fkey1 int4, fkey2 text, fkey3 int);
@@ -1468,6 +1468,9 @@ create trigger trg1 after insert on trigpart3 for each row execute procedure tri
 alter table trigpart attach partition trigpart3 FOR VALUES FROM (2000) to (3000); -- fail
 drop table trigpart3;
 
+-- GG: Greengage does not support statement triggers, so both CREATE
+-- TRIGGER statements below fail and \d shows only the inherited ROW
+-- trigger, trg1, with its ON TABLE trigpart attribution.
 -- check display of unrelated triggers
 create trigger samename after delete on trigpart execute function trigger_nothing();
 create trigger samename after delete on trigpart1 execute function trigger_nothing();
