@@ -137,7 +137,6 @@ check-tests installcheck installcheck-parallel installcheck-tests: CHECKPREP_TOP
 check-tests installcheck installcheck-parallel installcheck-tests: submake-generated-headers
 	$(MAKE) -C src/test/regress $@
 
-<<<<<<< HEAD
 check:
 	if [ ! -f $(prefix)/greenplum_path.sh ]; then \
 		$(MAKE) -C $(top_builddir) install; \
@@ -151,15 +150,7 @@ check:
 	  fi; \
 	  . $(prefix)/greenplum_path.sh && . $(top_builddir)/gpAux/gpdemo/gpdemo-env.sh && $(MAKE) -C $(top_builddir) installcheck; \
 	fi
-||||||| 2c7ea57e56c
-$(call recurse,check-world,src/test src/pl src/interfaces/ecpg contrib src/bin,check)
-$(call recurse,checkprep,  src/test src/pl src/interfaces/ecpg contrib src/bin)
-=======
-$(call recurse,check-world,src/test src/pl src/interfaces contrib src/bin,check)
-$(call recurse,checkprep,  src/test src/pl src/interfaces contrib src/bin)
->>>>>>> adadae45816
 
-<<<<<<< HEAD
 $(call recurse,check-world,src/test src/pl src/interfaces/ecpg contrib src/bin gpcontrib,check)
 $(call recurse,checkprep,  src/test src/pl src/interfaces/ecpg contrib src/bin gpcontrib)
 
@@ -215,13 +206,8 @@ $(call recurse,installcheck-world,src/bin/pg_upgrade,check)
 unittest-check:
 	$(MAKE) CFLAGS=-DUNITTEST -C src/backend unittest-check
 	$(MAKE) CFLAGS=-DUNITTEST -C src/bin unittest-check
-||||||| 2c7ea57e56c
-$(call recurse,installcheck-world,src/test src/pl src/interfaces/ecpg contrib src/bin,installcheck)
+
 $(call recurse,install-tests,src/test/regress,install-tests)
-=======
-$(call recurse,installcheck-world,src/test src/pl src/interfaces contrib src/bin,installcheck)
-$(call recurse,install-tests,src/test/regress,install-tests)
->>>>>>> adadae45816
 
 GNUmakefile: GNUmakefile.in $(top_builddir)/config.status
 	./config.status $@

@@ -55,15 +55,7 @@
  * catalog versions from Greenplum.
  */
 
-<<<<<<< HEAD
 /*							3yyymmddN */
-#define CATALOG_VERSION_NO	302611201
-||||||| 2c7ea57e56c
-/*							yyyymmddN */
-#define CATALOG_VERSION_NO	202204075
-=======
-/*							yyyymmddN */
-#define CATALOG_VERSION_NO	202205191
->>>>>>> adadae45816
+#define CATALOG_VERSION_NO	302612231
 
 #endif
