@@ -71,6 +71,7 @@ extern char *regexp_fixed_prefix(text *text_re, bool case_insensitive,
 								 Oid collation, bool *exact);
 
 /* ruleutils.c */
+<<<<<<< HEAD
 extern bool quote_all_identifiers;
 extern char *pg_get_constraintexpr_string(Oid constraintId);
 extern const char *quote_identifier(const char *ident);
@@ -81,6 +82,11 @@ extern void generate_operator_clause(fmStringInfo buf,
 						 Oid opoid,
 						 const char *rightop, Oid rightoptype);
 
+||||||| 2c7ea57e56c
+extern bool quote_all_identifiers;
+=======
+extern PGDLLIMPORT bool quote_all_identifiers;
+>>>>>>> adadae45816
 extern const char *quote_identifier(const char *ident);
 extern char *quote_qualified_identifier(const char *qualifier,
 										const char *ident);

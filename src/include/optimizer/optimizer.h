@@ -99,6 +99,15 @@ extern PGDLLIMPORT double parallel_setup_cost;
 extern PGDLLIMPORT double recursive_worktable_factor;
 extern PGDLLIMPORT int effective_cache_size;
 
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+extern double clamp_row_est(double nrows);
+
+=======
+extern double clamp_row_est(double nrows);
+extern long clamp_cardinality_to_long(Cardinality x);
+
+>>>>>>> adadae45816
 /* in path/indxpath.c: */
 
 extern bool is_pseudo_constant_for_index(PlannerInfo *root, Node *expr,
@@ -115,8 +124,8 @@ typedef enum
 }			ForceParallelMode;
 
 /* GUC parameters */
-extern int	force_parallel_mode;
-extern bool parallel_leader_participation;
+extern PGDLLIMPORT int force_parallel_mode;
+extern PGDLLIMPORT bool parallel_leader_participation;
 
 extern struct PlannedStmt *planner(Query *parse, const char *query_string,
 								   int cursorOptions,

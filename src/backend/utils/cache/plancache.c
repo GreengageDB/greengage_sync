@@ -701,10 +701,10 @@ RevalidateCachedQuery(CachedPlanSource *plansource,
 											  queryEnv);
 	else
 		tlist = pg_analyze_and_rewrite_fixedparams(rawtree,
-									   plansource->query_string,
-									   plansource->param_types,
-									   plansource->num_params,
-									   queryEnv);
+												   plansource->query_string,
+												   plansource->param_types,
+												   plansource->num_params,
+												   queryEnv);
 
 	/* GPDB: For CTAS query, set its isCTAS to be true */
 	if (intoClause)

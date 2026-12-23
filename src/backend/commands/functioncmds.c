@@ -1879,6 +1879,8 @@ AlterFunction(ParseState *pstate, AlterFunctionStmt *stmt)
 
 		procForm->prosupport = newsupport;
 	}
+	if (parallel_item)
+		procForm->proparallel = interpret_func_parallel(parallel_item);
 	if (set_items)
 	{
 		Datum		datum;
@@ -1913,6 +1915,7 @@ AlterFunction(ParseState *pstate, AlterFunctionStmt *stmt)
 		tup = heap_modify_tuple(tup, RelationGetDescr(rel),
 								repl_val, repl_null, repl_repl);
 	}
+<<<<<<< HEAD
 	if (parallel_item)
 		procForm->proparallel = interpret_func_parallel(parallel_item);
 	if (describe_item)
@@ -1964,6 +1967,12 @@ AlterFunction(ParseState *pstate, AlterFunctionStmt *stmt)
 							 procForm->prolang);
 	validate_sql_exec_location(exec_location,
 							   procForm->proretset);
+||||||| 2c7ea57e56c
+	if (parallel_item)
+		procForm->proparallel = interpret_func_parallel(parallel_item);
+=======
+	/* DO NOT put more touches of procForm below here; it's now dangling. */
+>>>>>>> adadae45816
 
 	/* Do the update */
 	CatalogTupleUpdate(rel, &tup->t_self, tup);

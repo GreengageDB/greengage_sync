@@ -45,6 +45,13 @@ SUBDIRS = \
 		pgrowlocks	\
 		pgstattuple	\
 		pg_visibility	\
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+		postgres_fdw	\
+=======
+		pg_walinspect	\
+		postgres_fdw	\
+>>>>>>> adadae45816
 		seg		\
 		spi		\
 		tablefunc	\
