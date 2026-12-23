@@ -2669,6 +2669,23 @@ ExecWindowAgg(PlanState *pstate)
 					 * Nothing else will match the runcondition.
 					 */
 					winstate->status = WINDOWAGG_DONE;
+
+					/*
+					 * GGDB: we will read no more from the subtree, and it has
+					 * not returned end-of-data.  Tell a sending Motion below us
+					 * to stop, so that it does not wait for a consumer that
+					 * will never come back; see ExecSquelchNode().  A rescan
+					 * un-squelches the subtree and resets status, so this is
+					 * safe for a WindowAgg that runs again.
+					 *
+					 * Only the subtree is squelched, not this node: a parent
+					 * that calls us again must get NULL, which the
+					 * WINDOWAGG_DONE test above gives it, rather than the
+					 * "cannot execute squelched plan node" error of
+					 * ExecProcNode().
+					 */
+					ExecSquelchNode(outerPlanState(winstate));
+
 					return NULL;
 				}
 			}
