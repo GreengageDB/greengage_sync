@@ -52,18 +52,14 @@ static bool describeOneTSConfig(const char *oid, const char *nspname,
 								const char *pnspname, const char *prsname);
 static void printACLColumn(PQExpBuffer buf, const char *colname);
 static bool listOneExtensionContents(const char *extname, const char *oid);
-<<<<<<< HEAD
-static bool isGPDB(void);
-static bool isGPDB7000OrLater(void);
-||||||| 2c7ea57e56c
-=======
 static bool validateSQLNamePattern(PQExpBuffer buf, const char *pattern,
 								   bool have_where, bool force_escape,
 								   const char *schemavar, const char *namevar,
 								   const char *altnamevar,
 								   const char *visibilityrule,
 								   bool *added_clause, int maxparts);
->>>>>>> adadae45816
+static bool isGPDB(void);
+static bool isGPDB7000OrLater(void);
 
 static bool isGPDB(void)
 {
@@ -4823,24 +4819,14 @@ listTables(const char *tabtypes, const char *pattern, bool verbose, bool showSys
 							 "      AND n.nspname !~ '^pg_toast'\n"
 							 "      AND n.nspname <> 'information_schema'\n");
 
-<<<<<<< HEAD
 	if (!showChildren)
 		appendPQExpBuffer(&buf, "      AND c.oid NOT IN (select inhrelid from pg_catalog.pg_inherits)\n");
 
-	processSQLNamePattern(pset.db, &buf, pattern, true, false,
-						  "n.nspname", "c.relname", NULL,
-						  "pg_catalog.pg_table_is_visible(c.oid)");
-||||||| 2c7ea57e56c
-	processSQLNamePattern(pset.db, &buf, pattern, true, false,
-						  "n.nspname", "c.relname", NULL,
-						  "pg_catalog.pg_table_is_visible(c.oid)");
-=======
 	if (!validateSQLNamePattern(&buf, pattern, true, false,
 								"n.nspname", "c.relname", NULL,
 								"pg_catalog.pg_table_is_visible(c.oid)",
 								NULL, 3))
 		return false;
->>>>>>> adadae45816
 
 	appendPQExpBufferStr(&buf, "ORDER BY 1,2;");
 

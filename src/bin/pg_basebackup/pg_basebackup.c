@@ -774,19 +774,11 @@ verify_dir_is_empty_or_create(char *dirname, bool *created, bool *found)
 			 * things that should not be deleted such as pg_log files if we
 			 * are doing segment recovery.
 			 */
-<<<<<<< HEAD
 			if (forceoverwrite)
 				return;
 
-			pg_log_error("directory \"%s\" exists but is not empty", dirname);
-			exit(1);
-			break;
-||||||| 2c7ea57e56c
-			pg_log_error("directory \"%s\" exists but is not empty", dirname);
-			exit(1);
-=======
 			pg_fatal("directory \"%s\" exists but is not empty", dirname);
->>>>>>> adadae45816
+			break;
 		case -1:
 
 			/*

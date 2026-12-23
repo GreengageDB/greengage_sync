@@ -289,7 +289,7 @@ def recovery_fail_check(context, recovery_type, content_ids, utility):
         return_code = 3
 
     if recovery_type == 'incremental':
-        print_msg = 'pg_rewind: fatal'
+        print_msg = 'pg_rewind: error'
         logfile_name = 'pg_rewind*'
     elif recovery_type == 'full':
         print_msg = 'pg_basebackup: error: could not access directory' #TODO also assert for the directory location here
