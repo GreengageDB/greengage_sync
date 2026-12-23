@@ -369,6 +369,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 	int			save_nestlevel;
 	bool		verbose = ((params->options & CLUOPT_VERBOSE) != 0);
 	bool		recheck = ((params->options & CLUOPT_RECHECK) != 0);
+	/* GGDB: false if the relation was skipped, so the QD dispatches nothing */
+	bool		result = true;
 
 	/* Check for user-requested abort. */
 	CHECK_FOR_INTERRUPTS();
@@ -420,15 +422,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 		if (!pg_class_ownercheck(tableOid, save_userid))
 		{
 			relation_close(OldHeap, AccessExclusiveLock);
-<<<<<<< HEAD
-			pgstat_progress_end_command();
-			return false;
-||||||| 2c7ea57e56c
-			pgstat_progress_end_command();
-			return;
-=======
+			result = false;
 			goto out;
->>>>>>> adadae45816
 		}
 
 		/*
@@ -443,15 +438,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 		if (RELATION_IS_OTHER_TEMP(OldHeap))
 		{
 			relation_close(OldHeap, AccessExclusiveLock);
-<<<<<<< HEAD
-			pgstat_progress_end_command();
-			return false;
-||||||| 2c7ea57e56c
-			pgstat_progress_end_command();
-			return;
-=======
+			result = false;
 			goto out;
->>>>>>> adadae45816
 		}
 
 		if (OidIsValid(indexOid))
@@ -462,15 +450,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 			if (!SearchSysCacheExists1(RELOID, ObjectIdGetDatum(indexOid)))
 			{
 				relation_close(OldHeap, AccessExclusiveLock);
-<<<<<<< HEAD
-				pgstat_progress_end_command();
-				return false;
-||||||| 2c7ea57e56c
-				pgstat_progress_end_command();
-				return;
-=======
+				result = false;
 				goto out;
->>>>>>> adadae45816
 			}
 
 			/*
@@ -481,15 +462,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 				!get_index_isclustered(indexOid))
 			{
 				relation_close(OldHeap, AccessExclusiveLock);
-<<<<<<< HEAD
-				pgstat_progress_end_command();
-				return false;
-||||||| 2c7ea57e56c
-				pgstat_progress_end_command();
-				return;
-=======
+				result = false;
 				goto out;
->>>>>>> adadae45816
 			}
 		}
 	}
@@ -542,15 +516,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 		!RelationIsPopulated(OldHeap))
 	{
 		relation_close(OldHeap, AccessExclusiveLock);
-<<<<<<< HEAD
-		pgstat_progress_end_command();
-		return false;
-||||||| 2c7ea57e56c
-		pgstat_progress_end_command();
-		return;
-=======
+		result = false;
 		goto out;
->>>>>>> adadae45816
 	}
 
 	/*
@@ -584,7 +551,7 @@ out:
 	SetUserIdAndSecContext(save_userid, save_sec_context);
 
 	pgstat_progress_end_command();
-	return true;
+	return result;
 }
 
 /*

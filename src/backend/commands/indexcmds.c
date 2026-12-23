@@ -86,32 +86,6 @@
 static bool CompareOpclassOptions(Datum *opts1, Datum *opts2, int natts);
 static void CheckPredicate(Expr *predicate);
 static void ComputeIndexAttrs(IndexInfo *indexInfo,
-<<<<<<< HEAD
-				  Oid *typeOidP,
-				  Oid *collationOidP,
-				  Oid *classOidP,
-				  int16 *colOptionP,
-				  List *attList,
-				  List *exclusionOpNames,
-				  Oid relId,
-				  const char *accessMethodName, Oid accessMethodId,
-				  bool amcanorder,
-				  bool isconstraint);
-||||||| 2c7ea57e56c
-							  Oid *typeOidP,
-							  Oid *collationOidP,
-							  Oid *classOidP,
-							  int16 *colOptionP,
-							  List *attList,
-							  List *exclusionOpNames,
-							  Oid relId,
-							  const char *accessMethodName, Oid accessMethodId,
-							  bool amcanorder,
-							  bool isconstraint);
-static char *ChooseIndexName(const char *tabname, Oid namespaceId,
-							 List *colnames, List *exclusionOpNames,
-							 bool primary, bool isconstraint);
-=======
 							  Oid *typeOidP,
 							  Oid *collationOidP,
 							  Oid *classOidP,
@@ -125,10 +99,6 @@ static char *ChooseIndexName(const char *tabname, Oid namespaceId,
 							  Oid ddl_userid,
 							  int ddl_sec_context,
 							  int *ddl_save_nestlevel);
-static char *ChooseIndexName(const char *tabname, Oid namespaceId,
-							 List *colnames, List *exclusionOpNames,
-							 bool primary, bool isconstraint);
->>>>>>> adadae45816
 static char *ChooseIndexNameAddition(List *colnames);
 static void ReindexIndex(ReindexStmt *stmt, ReindexParams *params,
 						 bool isTopLevel);
@@ -696,16 +666,10 @@ DefineIndex(Oid relationId,
 	LOCKTAG		heaplocktag;
 	LOCKMODE	lockmode;
 	Snapshot	snapshot;
-<<<<<<< HEAD
-	int			save_nestlevel = -1;
-	bool		shouldDispatch;
-||||||| 2c7ea57e56c
-	int			save_nestlevel = -1;
-=======
 	Oid			root_save_userid;
 	int			root_save_sec_context;
 	int			root_save_nestlevel;
->>>>>>> adadae45816
+	bool		shouldDispatch;
 	int			i;
 	Oid			blkdirrelid = InvalidOid;
 
@@ -1476,7 +1440,14 @@ DefineIndex(Oid relationId,
 	}
 
 	/*
-<<<<<<< HEAD
+	 * Roll back any GUC changes executed by index functions, and keep
+	 * subsequent changes local to this command.  This is essential if some
+	 * index function changed a behavior-affecting GUC, e.g. search_path.
+	 */
+	AtEOXact_GUC(false, root_save_nestlevel);
+	root_save_nestlevel = NewGUCNestLevel();
+
+	/*
 	 * In the QD, remember the chosen index name and stash it with the
 	 * chosen OIDs, so that it's dispatched to the QE later.
 	 */
@@ -1486,15 +1457,6 @@ DefineIndex(Oid relationId,
 												  relationId,
 												  indexRelationName);
 	}
-||||||| 2c7ea57e56c
-=======
-	 * Roll back any GUC changes executed by index functions, and keep
-	 * subsequent changes local to this command.  This is essential if some
-	 * index function changed a behavior-affecting GUC, e.g. search_path.
-	 */
-	AtEOXact_GUC(false, root_save_nestlevel);
-	root_save_nestlevel = NewGUCNestLevel();
->>>>>>> adadae45816
 
 	/* Add any requested comment */
 	if (stmt->idxcomment != NULL)
@@ -1718,15 +1680,9 @@ DefineIndex(Oid relationId,
 								indexRelationId,	/* this is our child */
 								createdConstraintId,
 								is_alter_table, check_rights, check_not_in_use,
-<<<<<<< HEAD
 								skip_build, quiet, is_new_table);
-||||||| 2c7ea57e56c
-								skip_build, quiet);
-=======
-								skip_build, quiet);
 					SetUserIdAndSecContext(child_save_userid,
 										   child_save_sec_context);
->>>>>>> adadae45816
 				}
 
 				pgstat_progress_update_param(PROGRESS_CREATEIDX_PARTITIONS_DONE,
@@ -1759,6 +1715,18 @@ DefineIndex(Oid relationId,
 			}
 		}
 
+		/*
+		 * Indexes on partitioned tables are not themselves built, so we're
+		 * done here.
+		 */
+		AtEOXact_GUC(false, root_save_nestlevel);
+		SetUserIdAndSecContext(root_save_userid, root_save_sec_context);
+
+		/*
+		 * GGDB: dispatch after the userid and the GUC nest level have been
+		 * restored, so that the QEs re-check this statement as the invoking
+		 * user and with the invoking session's GUCs, the way the QD did.
+		 */
 		stmt->idxname = indexRelationName;
 		if (shouldDispatch)
 		{
@@ -1776,19 +1744,20 @@ DefineIndex(Oid relationId,
 										NULL);
 		}
 
-		/*
-		 * Indexes on partitioned tables are not themselves built, so we're
-		 * done here.
-		 */
-		AtEOXact_GUC(false, root_save_nestlevel);
-		SetUserIdAndSecContext(root_save_userid, root_save_sec_context);
 		table_close(rel, NoLock);
 		if (!OidIsValid(parentIndexId))
 			pgstat_progress_end_command();
 		return address;
 	}
 
-<<<<<<< HEAD
+	AtEOXact_GUC(false, root_save_nestlevel);
+	SetUserIdAndSecContext(root_save_userid, root_save_sec_context);
+
+	/*
+	 * GGDB: dispatch after the userid and the GUC nest level have been
+	 * restored, so that the QEs re-check this statement as the invoking
+	 * user and with the invoking session's GUCs, the way the QD did.
+	 */
 	stmt->idxname = indexRelationName;
 	if (shouldDispatch)
 	{
@@ -1806,11 +1775,6 @@ DefineIndex(Oid relationId,
 		if (!indexInfo->ii_BrokenHotChain)
 			cdb_sync_indcheckxmin_with_segments(indexRelationId);
 	}
-||||||| 2c7ea57e56c
-=======
-	AtEOXact_GUC(false, root_save_nestlevel);
-	SetUserIdAndSecContext(root_save_userid, root_save_sec_context);
->>>>>>> adadae45816
 
 	if (!concurrent)
 	{
