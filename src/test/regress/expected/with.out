@@ -2955,13 +2955,7 @@ WHEN NOT MATCHED THEN INSERT VALUES(o.k, o.v);
 ------------------------------------------------------------------------------
  Merge on public.m
    ->  Hash Right Join
-<<<<<<< HEAD
-         Output: (0), ('merge source SubPlan'::text), m.ctid, m.gp_segment_id
-||||||| 2c7ea57e56c
-         Output: (0), ('merge source SubPlan'::text), m.ctid
-=======
-         Output: m.ctid, (0), ('merge source SubPlan'::text)
->>>>>>> adadae45816
+         Output: m.ctid, m.gp_segment_id, (0), ('merge source SubPlan'::text)
          Hash Cond: (m.k = (0))
          ->  Seq Scan on public.m
                Output: m.ctid, m.gp_segment_id, m.k
@@ -3016,13 +3010,7 @@ WHEN NOT MATCHED THEN INSERT VALUES(o.k, o.v);
                        ->  Result
                              Output: 1, 'cte_init val'::text
    ->  Hash Right Join
-<<<<<<< HEAD
-         Output: (1), ('merge source InitPlan'::text), m.ctid, m.gp_segment_id
-||||||| 2c7ea57e56c
-         Output: (1), ('merge source InitPlan'::text), m.ctid
-=======
-         Output: m.ctid, (1), ('merge source InitPlan'::text)
->>>>>>> adadae45816
+         Output: m.ctid, m.gp_segment_id, (1), ('merge source InitPlan'::text)
          Hash Cond: (m.k = (1))
          ->  Seq Scan on public.m
                Output: m.ctid, m.gp_segment_id, m.k
@@ -3070,16 +3058,8 @@ WHEN NOT MATCHED THEN INSERT VALUES(o.a, o.b || (SELECT merge_source_cte.*::text
            ->  Shared Scan (share slice:id 3:0)
                  Output: share0_ref2.a, share0_ref2.b
    ->  Hash Right Join
-<<<<<<< HEAD
-         Output: share0_ref3.a, share0_ref3.b, m.ctid, m.gp_segment_id
+         Output: m.ctid, m.gp_segment_id, share0_ref3.a, share0_ref3.b
          Hash Cond: (m.k = share0_ref3.a)
-||||||| 2c7ea57e56c
-         Output: merge_source_cte.a, merge_source_cte.b, m.ctid
-         Hash Cond: (m.k = merge_source_cte.a)
-=======
-         Output: m.ctid, merge_source_cte.a, merge_source_cte.b
-         Hash Cond: (m.k = merge_source_cte.a)
->>>>>>> adadae45816
          ->  Seq Scan on public.m
                Output: m.ctid, m.gp_segment_id, m.k
          ->  Hash
