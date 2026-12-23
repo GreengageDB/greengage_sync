@@ -343,14 +343,7 @@ extern void XLogReaderSetDecodeBuffer(XLogReaderState *state,
 
 /* Position the XLogReader to given record */
 extern void XLogBeginRead(XLogReaderState *state, XLogRecPtr RecPtr);
-<<<<<<< HEAD
-||||||| 2c7ea57e56c
-#ifdef FRONTEND
 extern XLogRecPtr XLogFindNextRecord(XLogReaderState *state, XLogRecPtr RecPtr);
-#endif							/* FRONTEND */
-=======
-extern XLogRecPtr XLogFindNextRecord(XLogReaderState *state, XLogRecPtr RecPtr);
->>>>>>> adadae45816
 
 /* Return values from XLogPageReadCB. */
 typedef enum XLogPageReadResult
@@ -378,12 +371,6 @@ extern DecodedXLogRecord *XLogReadAhead(XLogReaderState *state,
 /* Validate a page */
 extern bool XLogReaderValidatePageHeader(XLogReaderState *state,
 										 XLogRecPtr recptr, char *phdr);
-
-/* In GPDB, this is needed in the backend, too, for WAL replication tests. */
-/* #ifdef FRONTEND */
-#if 1
-extern XLogRecPtr XLogFindNextRecord(XLogReaderState *state, XLogRecPtr RecPtr);
-#endif							/* FRONTEND */
 
 /*
  * Error information from WALRead that both backend and frontend caller can
