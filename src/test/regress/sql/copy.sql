@@ -281,26 +281,6 @@ copy header_copytest (c, a) from stdin with (header match);
 c	a
 foo	7
 \.
-<<<<<<< HEAD
-
--- GG: check that all segments have the data
-TRUNCATE header_copytest;
-
-COPY header_copytest FROM STDIN
-WITH (HEADER MATCH, FORMAT csv);
-a,b,c
-1,10,foo
-2,20,bar
-3,30,baz
-4,40,foo
-5,50,bar
-6,60,baz
-\.
-
-SELECT gp_segment_id, * FROM header_copytest ORDER BY a;
-
-||||||| 2c7ea57e56c
-=======
 copy header_copytest (a, c) from stdin with (header match);
 a	c
 8	foo
@@ -316,5 +296,22 @@ a	c	b
 \.
 
 SELECT * FROM header_copytest ORDER BY a;
->>>>>>> adadae45816
+
+-- GG: check that all segments have the data.  The test above drops
+-- column b, so the header names the columns the table has here.
+TRUNCATE header_copytest;
+
+COPY header_copytest FROM STDIN
+WITH (HEADER MATCH, FORMAT csv);
+a,c
+1,foo
+2,bar
+3,baz
+4,foo
+5,bar
+6,baz
+\.
+
+SELECT gp_segment_id, * FROM header_copytest ORDER BY a;
+
 drop table header_copytest;

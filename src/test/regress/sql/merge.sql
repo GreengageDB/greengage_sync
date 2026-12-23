@@ -904,19 +904,13 @@ BEGIN
         EXECUTE 'explain (analyze, timing off, summary off, costs off) ' ||
 		  query
     LOOP
-<<<<<<< HEAD
-        ln := regexp_replace(ln, 'Memory: \S*',  'Memory: xxx');
+        ln := regexp_replace(ln, '(Memory( Usage)?|Buckets|Batches): \S*',  '\1: xxx', 'g');
         -- GGDB: Greengage appends a per-slice "Executor Memory: ...
         -- Segments: N  Max: ... (segment M)" line with no upstream
         -- counterpart.  It is wider than any plan line, so keeping it
         -- would widen the whole table's header against upstream's;
         -- drop the line instead of masking it.
         CONTINUE WHEN ln ~ 'Executor Memory';
-||||||| 2c7ea57e56c
-        ln := regexp_replace(ln, 'Memory: \S*',  'Memory: xxx');
-=======
-        ln := regexp_replace(ln, '(Memory( Usage)?|Buckets|Batches): \S*',  '\1: xxx', 'g');
->>>>>>> adadae45816
         RETURN NEXT ln;
     END LOOP;
 END;
