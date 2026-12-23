@@ -241,25 +241,6 @@ CONTEXT:  COPY header_copytest, line 1: "a	b	c	d"
 copy header_copytest from stdin with (header match);
 ERROR:  column name mismatch in header line field 3: got "d", expected "c"
 CONTEXT:  COPY header_copytest, line 1: "a	b	d"
-<<<<<<< HEAD
-copy header_copytest from stdin with (header match, format csv);
--- GG: check that all segments have the data
-TRUNCATE header_copytest;
-COPY header_copytest FROM STDIN
-WITH (HEADER MATCH, FORMAT csv);
-SELECT gp_segment_id, * FROM header_copytest ORDER BY a;
- gp_segment_id | a | b  |  c  
----------------+---+----+-----
-             1 | 1 | 10 | foo
-             0 | 2 | 20 | bar
-             0 | 3 | 30 | baz
-             0 | 4 | 40 | foo
-             2 | 5 | 50 | bar
-             2 | 6 | 60 | baz
-(6 rows)
-||||||| 2c7ea57e56c
-copy header_copytest from stdin with (header match, format csv);
-=======
 SELECT * FROM header_copytest ORDER BY a;
  a | b |  c  
 ---+---+-----
@@ -289,6 +270,20 @@ SELECT * FROM header_copytest ORDER BY a;
  7 | foo
  8 | foo
 (5 rows)
->>>>>>> adadae45816
+-- GG: check that all segments have the data.  The test above drops
+-- column b, so the header names the columns the table has here.
+TRUNCATE header_copytest;
+COPY header_copytest FROM STDIN
+WITH (HEADER MATCH, FORMAT csv);
+SELECT gp_segment_id, * FROM header_copytest ORDER BY a;
+ gp_segment_id | a |  c  
+---------------+---+-----
+             1 | 1 | foo
+             0 | 2 | bar
+             0 | 3 | baz
+             0 | 4 | foo
+             2 | 5 | bar
+             2 | 6 | baz
+(6 rows)
 
 drop table header_copytest;
