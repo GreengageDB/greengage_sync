@@ -111,14 +111,6 @@ char	   *default_tablespace = NULL;
 char	   *temp_tablespaces = NULL;
 bool		allow_in_place_tablespaces = false;
 
-<<<<<<< HEAD
-||||||| 2c7ea57e56c
-Oid         binary_upgrade_next_pg_tablespace_oid = InvalidOid;
-
-=======
-Oid			binary_upgrade_next_pg_tablespace_oid = InvalidOid;
-
->>>>>>> adadae45816
 static void create_tablespace_directories(const char *location,
 										  const Oid tablespaceoid);
 static bool destroy_tablespace_directories(Oid tablespaceoid, bool redo);
@@ -974,6 +966,19 @@ static void
 unlink_during_redo(Oid tablepace_oid_to_unlink)
 {
 	/*
+	 * Close all smgr fds in all backends.
+	 *
+	 * GGDB: upstream reaches this barrier from tblspc_redo() holding no lock,
+	 * but Greengage replays the unlink from the commit record, with
+	 * TablespaceCreateLock held by UnlinkTablespaceDirectory().  Drop the lock
+	 * while we wait, the way DropTableSpace() and unlink_without_redo() do: a
+	 * backend blocked on an LWLock never absorbs the barrier.
+	 */
+	LWLockRelease(TablespaceCreateLock);
+	WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
+	LWLockAcquire(TablespaceCreateLock, LW_EXCLUSIVE);
+
+	/*
 	 * If we issued a WAL record for a drop tablespace it implies that
 	 * there were no files in it at all when the DROP was done. That means
 	 * that no permanent objects can exist in it at this point.
@@ -990,11 +995,6 @@ unlink_during_redo(Oid tablepace_oid_to_unlink)
 	 */
 	if (!destroy_tablespace_directories(tablepace_oid_to_unlink, true))
 	{
-#if defined(USE_BARRIER_SMGRRELEASE)
-		/* Close all smgr fds in all backends. */
-		WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
-#endif
-
 		ResolveRecoveryConflictWithTablespace(tablepace_oid_to_unlink);
 
 		/*
@@ -2027,17 +2027,6 @@ tblspc_redo(XLogReaderState *record)
 	}
 	else if (info == XLOG_TBLSPC_DROP)
 	{
-<<<<<<< HEAD
-||||||| 2c7ea57e56c
-		xl_tblspc_drop_rec *xlrec = (xl_tblspc_drop_rec *) XLogRecGetData(record);
-
-=======
-		xl_tblspc_drop_rec *xlrec = (xl_tblspc_drop_rec *) XLogRecGetData(record);
-
-		/* Close all smgr fds in all backends. */
-		WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
-
->>>>>>> adadae45816
 		/*
 		 * We no longer remove tablespace directories while replaying
 		 * XLOG_TBLSPC_DROP. We wait until the commit for the tablespace drop
@@ -2045,53 +2034,6 @@ tblspc_redo(XLogReaderState *record)
 		 *
 		 * See UnlinkTablespaceDirectory().
 		 */
-<<<<<<< HEAD
-||||||| 2c7ea57e56c
-		if (!destroy_tablespace_directories(xlrec->ts_id, true))
-		{
-#if defined(USE_BARRIER_SMGRRELEASE)
-			/* Close all smgr fds in all backends. */
-			WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
-#endif
-
-			ResolveRecoveryConflictWithTablespace(xlrec->ts_id);
-
-			/*
-			 * If we did recovery processing then hopefully the backends who
-			 * wrote temp files should have cleaned up and exited by now.  So
-			 * retry before complaining.  If we fail again, this is just a LOG
-			 * condition, because it's not worth throwing an ERROR for (as
-			 * that would crash the database and require manual intervention
-			 * before we could get past this WAL record on restart).
-			 */
-			if (!destroy_tablespace_directories(xlrec->ts_id, true))
-				ereport(LOG,
-						(errcode(ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE),
-						 errmsg("directories for tablespace %u could not be removed",
-								xlrec->ts_id),
-						 errhint("You can remove the directories manually if necessary.")));
-		}
-=======
-		if (!destroy_tablespace_directories(xlrec->ts_id, true))
-		{
-			ResolveRecoveryConflictWithTablespace(xlrec->ts_id);
-
-			/*
-			 * If we did recovery processing then hopefully the backends who
-			 * wrote temp files should have cleaned up and exited by now.  So
-			 * retry before complaining.  If we fail again, this is just a LOG
-			 * condition, because it's not worth throwing an ERROR for (as
-			 * that would crash the database and require manual intervention
-			 * before we could get past this WAL record on restart).
-			 */
-			if (!destroy_tablespace_directories(xlrec->ts_id, true))
-				ereport(LOG,
-						(errcode(ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE),
-						 errmsg("directories for tablespace %u could not be removed",
-								xlrec->ts_id),
-						 errhint("You can remove the directories manually if necessary.")));
-		}
->>>>>>> adadae45816
 	}
 	else
 		elog(PANIC, "tblspc_redo: unknown op code %u", info);
