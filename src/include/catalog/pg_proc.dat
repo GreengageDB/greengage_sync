@@ -6745,22 +6745,11 @@
   proargtypes => 'xid8', prosrc => 'aggregate_dummy' },
 
 # count has two forms: count(any) and count(*)
-<<<<<<< HEAD
-{ oid => '2147', descr => 'number of input rows for which the input expression is not null',
-  proname => 'count', prokind => 'a', proisstrict => 'f', prorettype => 'int8',
-  proargtypes => 'any', prosrc => 'aggregate_dummy' },
-||||||| 2c7ea57e56c
-{ oid => '2147',
-  descr => 'number of input rows for which the input expression is not null',
-  proname => 'count', prokind => 'a', proisstrict => 'f', prorettype => 'int8',
-  proargtypes => 'any', prosrc => 'aggregate_dummy' },
-=======
 { oid => '2147',
   descr => 'number of input rows for which the input expression is not null',
   proname => 'count', prosupport => 'int8inc_support', prokind => 'a',
   proisstrict => 'f', prorettype => 'int8', proargtypes => 'any',
   prosrc => 'aggregate_dummy' },
->>>>>>> adadae45816
 { oid => '2803', descr => 'number of input rows',
   proname => 'count', prosupport => 'int8inc_support', prokind => 'a',
   proisstrict => 'f', prorettype => 'int8', proargtypes => '',
