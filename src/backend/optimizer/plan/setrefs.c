@@ -86,15 +86,15 @@ typedef struct
 typedef struct
 {
 	PlannerInfo *root;
-<<<<<<< HEAD
 	plan_tree_base_prefix base;
 } cdb_extract_plan_dependencies_context;
-||||||| 2c7ea57e56c
-=======
+
+typedef struct
+{
+	PlannerInfo *root;
 	indexed_tlist *subplan_itlist;
 	int			newvarno;
 } fix_windowagg_cond_context;
->>>>>>> adadae45816
 
 /*
  * Selecting the best alternative in an AlternativeSubPlan expression requires
@@ -210,17 +210,13 @@ static List *set_returning_clause_references(PlannerInfo *root,
 											 Plan *topplan,
 											 Index resultRelation,
 											 int rtoffset);
-<<<<<<< HEAD
 static  bool cdb_expr_requires_full_eval(Node *node);
 static Plan *cdb_insert_result_node(PlannerInfo *root,
 									Plan *plan, 
 									int rtoffset);
-||||||| 2c7ea57e56c
-=======
 static List *set_windowagg_runcondition_references(PlannerInfo *root,
 												   List *runcondition,
 												   Plan *plan);
->>>>>>> adadae45816
 
 static bool cdb_extract_plan_dependencies_walker(Node *node,
 									 cdb_extract_plan_dependencies_context *context);
@@ -1222,7 +1218,6 @@ set_plan_refs(PlannerInfo *root, Plan *plan, int rtoffset)
 				 * in GPDB, we allow the ROWS/RANGE expressions to contain
 				 * references to the subplan, so we have to use fix_upper_expr.
 				 */
-<<<<<<< HEAD
 				if (wplan->startOffset || wplan->endOffset)
 				{
 					subplan_itlist =
@@ -1236,16 +1231,6 @@ set_plan_refs(PlannerInfo *root, Plan *plan, int rtoffset)
 									   subplan_itlist, OUTER_VAR, rtoffset, 1);
 					pfree(subplan_itlist);
 				}
-||||||| 2c7ea57e56c
-				wplan->startOffset =
-					fix_scan_expr(root, wplan->startOffset, rtoffset, 1);
-				wplan->endOffset =
-					fix_scan_expr(root, wplan->endOffset, rtoffset, 1);
-=======
-				wplan->startOffset =
-					fix_scan_expr(root, wplan->startOffset, rtoffset, 1);
-				wplan->endOffset =
-					fix_scan_expr(root, wplan->endOffset, rtoffset, 1);
 				wplan->runCondition = fix_scan_list(root,
 													wplan->runCondition,
 													rtoffset,
@@ -1254,7 +1239,6 @@ set_plan_refs(PlannerInfo *root, Plan *plan, int rtoffset)
 														wplan->runConditionOrig,
 														rtoffset,
 														NUM_EXEC_TLIST(plan));
->>>>>>> adadae45816
 			}
 			break;
 		case T_Result:
