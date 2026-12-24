@@ -2671,13 +2671,15 @@ SELECT q1 FROM
   SELECT q1, (SELECT q2 FROM t_cte WHERE t_cte.q1 = i8.q1) AS t_sub
   FROM int8_tbl i8
 ) ss;
-              QUERY PLAN              
---------------------------------------
- Subquery Scan on ss
+                     QUERY PLAN                     
+----------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
    Output: ss.q1
-   ->  Seq Scan on public.int8_tbl i8
-         Output: i8.q1, NULL::bigint
-(4 rows)
+   ->  Subquery Scan on ss
+         Output: ss.q1
+         ->  Seq Scan on public.int8_tbl i8
+               Output: i8.q1, NULL::bigint
+(8 rows)
 
 SELECT q1 FROM
 (
@@ -2701,16 +2703,15 @@ SELECT q1 FROM
   SELECT q1, (SELECT q2 FROM t_cte WHERE t_cte.q1 = i8.q1) AS t_sub
   FROM int8_tbl i8
 ) ss;
-                 QUERY PLAN                  
----------------------------------------------
- Subquery Scan on ss
+                     QUERY PLAN                     
+----------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
    Output: ss.q1
-   ->  Seq Scan on public.int8_tbl i8
-         Output: i8.q1, NULL::bigint
-         CTE t_cte
-           ->  Seq Scan on public.int8_tbl t
-                 Output: t.q1, t.q2
-(7 rows)
+   ->  Subquery Scan on ss
+         Output: ss.q1
+         ->  Seq Scan on public.int8_tbl i8
+               Output: i8.q1, NULL::bigint
+(8 rows)
 
 SELECT q1 FROM
 (

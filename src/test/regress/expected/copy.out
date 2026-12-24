@@ -270,6 +270,7 @@ SELECT * FROM header_copytest ORDER BY a;
  7 | foo
  8 | foo
 (5 rows)
+
 -- GG: check that all segments have the data.  The test above drops
 -- column b, so the header names the columns the table has here.
 TRUNCATE header_copytest;

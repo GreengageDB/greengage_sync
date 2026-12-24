@@ -1314,7 +1314,6 @@ fetch all in held_portal;
 (1 row)
 
 reset default_toast_compression;
-
 -- gpdb: Test executor should return NULL directly during commit for holdable
 -- cursor if previously executor has emitted all tuples. We've seen two issues
 -- below.
