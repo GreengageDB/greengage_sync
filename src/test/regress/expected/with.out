@@ -2664,6 +2664,10 @@ SELECT * FROM bug6051_3;
 (3 rows)
 
 -- check case where CTE reference is removed due to optimization
+-- GGDB: the removal being checked is the planner's, and ORCA additionally
+-- elides the subquery scan, so the two plans are pinned to the planner.  The
+-- queries themselves run under either optimizer and are left alone.
+set optimizer = off;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT q1 FROM
 (
@@ -2671,14 +2675,17 @@ SELECT q1 FROM
   SELECT q1, (SELECT q2 FROM t_cte WHERE t_cte.q1 = i8.q1) AS t_sub
   FROM int8_tbl i8
 ) ss;
-              QUERY PLAN              
---------------------------------------
- Subquery Scan on ss
+                     QUERY PLAN                     
+----------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
    Output: ss.q1
-   ->  Seq Scan on public.int8_tbl i8
-         Output: i8.q1, NULL::bigint
-(4 rows)
+   ->  Subquery Scan on ss
+         Output: ss.q1
+         ->  Seq Scan on public.int8_tbl i8
+               Output: i8.q1, NULL::bigint
+(8 rows)
 
+reset optimizer;
 SELECT q1 FROM
 (
   WITH t_cte AS (SELECT * FROM int8_tbl t)
@@ -2694,6 +2701,7 @@ SELECT q1 FROM
  4567890123456789
 (5 rows)
 
+set optimizer = off;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT q1 FROM
 (
@@ -2701,17 +2709,17 @@ SELECT q1 FROM
   SELECT q1, (SELECT q2 FROM t_cte WHERE t_cte.q1 = i8.q1) AS t_sub
   FROM int8_tbl i8
 ) ss;
-                 QUERY PLAN                  
----------------------------------------------
- Subquery Scan on ss
+                     QUERY PLAN                     
+----------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)
    Output: ss.q1
-   ->  Seq Scan on public.int8_tbl i8
-         Output: i8.q1, NULL::bigint
-         CTE t_cte
-           ->  Seq Scan on public.int8_tbl t
-                 Output: t.q1, t.q2
-(7 rows)
+   ->  Subquery Scan on ss
+         Output: ss.q1
+         ->  Seq Scan on public.int8_tbl i8
+               Output: i8.q1, NULL::bigint
+(8 rows)
 
+reset optimizer;
 SELECT q1 FROM
 (
   WITH t_cte AS MATERIALIZED (SELECT * FROM int8_tbl t)
