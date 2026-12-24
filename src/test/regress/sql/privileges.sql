@@ -1139,7 +1139,10 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
 	RETURN 2;
 END$$;
-CREATE MATERIALIZED VIEW sro_index_mv AS SELECT 1 AS c;
+-- GGDB: the view needs an explicit distribution key.  The planner picks "c" by
+-- itself, but ORCA leaves a CTAS without a DISTRIBUTED BY clause randomly
+-- distributed, and a unique index is incompatible with that.
+CREATE MATERIALIZED VIEW sro_index_mv AS SELECT 1 AS c DISTRIBUTED BY (c);
 CREATE UNIQUE INDEX ON sro_index_mv (c) WHERE unwanted_grant_nofail(1) > 0;
 \c -
 REFRESH MATERIALIZED VIEW CONCURRENTLY sro_index_mv;
