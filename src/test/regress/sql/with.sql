@@ -1260,6 +1260,10 @@ COMMIT;
 SELECT * FROM bug6051_3;
 
 -- check case where CTE reference is removed due to optimization
+-- GGDB: the removal being checked is the planner's, and ORCA additionally
+-- elides the subquery scan, so the two plans are pinned to the planner.  The
+-- queries themselves run under either optimizer and are left alone.
+set optimizer = off;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT q1 FROM
 (
@@ -1267,6 +1271,7 @@ SELECT q1 FROM
   SELECT q1, (SELECT q2 FROM t_cte WHERE t_cte.q1 = i8.q1) AS t_sub
   FROM int8_tbl i8
 ) ss;
+reset optimizer;
 
 SELECT q1 FROM
 (
@@ -1275,6 +1280,7 @@ SELECT q1 FROM
   FROM int8_tbl i8
 ) ss;
 
+set optimizer = off;
 EXPLAIN (VERBOSE, COSTS OFF)
 SELECT q1 FROM
 (
@@ -1282,6 +1288,7 @@ SELECT q1 FROM
   SELECT q1, (SELECT q2 FROM t_cte WHERE t_cte.q1 = i8.q1) AS t_sub
   FROM int8_tbl i8
 ) ss;
+reset optimizer;
 
 SELECT q1 FROM
 (
