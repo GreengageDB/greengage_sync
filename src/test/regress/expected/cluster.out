@@ -503,6 +503,12 @@ CREATE ROLE regress_ptnowner;
 CREATE TABLE ptnowner2 PARTITION OF ptnowner FOR VALUES IN (2);
 ALTER TABLE ptnowner1 OWNER TO regress_ptnowner;
 ALTER TABLE ptnowner OWNER TO regress_ptnowner;
+-- GGDB: ALTER TABLE ... OWNER TO recurses to the partitions of a partitioned
+-- table in Greengage ("we have historically been performing recurse by default
+-- for partition tables", the AT_ChangeOwner case of ATPrepCmd), so the ALTER
+-- above handed ptnowner2 to regress_ptnowner as well.  Give it back: without a
+-- partition the caller does not own, the check below tests nothing.
+ALTER TABLE ptnowner2 OWNER TO CURRENT_USER;
 CREATE TEMP TABLE ptnowner_oldnodes AS
   SELECT oid, relname, relfilenode FROM pg_partition_tree('ptnowner') AS tree
   JOIN pg_class AS c ON c.oid=tree.relid;
@@ -589,9 +595,13 @@ SELECT * FROM clstr_expression WHERE -a = -3 ORDER BY -a, b;
 
 COMMIT;
 -- and after clustering on clstr_expression_minus_a
+-- GGDB: CLUSTER orders each segment's own heap, and ctid numbers tuples within
+-- one segment, so the physical order this checks exists per segment.  Partition
+-- the window by gp_segment_id; without it the Gather Motion interleaves three
+-- independently ordered heaps and the check reports every interleaving.
 CLUSTER clstr_expression USING clstr_expression_minus_a;
 WITH rows AS
-  (SELECT ctid, lag(a) OVER (ORDER BY ctid) AS la, a FROM clstr_expression)
+  (SELECT ctid, lag(a) OVER (PARTITION BY gp_segment_id ORDER BY ctid) AS la, a FROM clstr_expression)
 SELECT * FROM rows WHERE la < a;
  ctid | la | a 
 ------+----+---
@@ -641,7 +651,7 @@ COMMIT;
 -- and after clustering on clstr_expression_upper_b
 CLUSTER clstr_expression USING clstr_expression_upper_b;
 WITH rows AS
-  (SELECT ctid, lag(b) OVER (ORDER BY ctid) AS lb, b FROM clstr_expression)
+  (SELECT ctid, lag(b) OVER (PARTITION BY gp_segment_id ORDER BY ctid) AS lb, b FROM clstr_expression)
 SELECT * FROM rows WHERE upper(lb) > upper(b);
  ctid | lb | b 
 ------+----+---
