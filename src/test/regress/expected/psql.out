@@ -5202,6 +5202,7 @@ List of access methods
 
 -- check \dconfig
 set work_mem = 10240;
+WARNING:  "work_mem": setting is deprecated, and may be removed in a future release.
 \dconfig work_mem
 List of configuration parameters
  Parameter | Value 
@@ -5217,6 +5218,7 @@ List of configuration parameters
 (1 row)
 
 reset work_mem;
+WARNING:  "work_mem": setting is deprecated, and may be removed in a future release.
 -- check \df, \do with argument specifications
 \df *sqrt
                              List of functions
@@ -5904,9 +5906,9 @@ List of access methods
 (0 rows)
 
 \dt "no.such.table.relation"
-      List of relations
- Schema | Name | Type | Owner 
---------+------+------+-------
+           List of relations
+ Schema | Name | Type | Owner | Storage 
+--------+------+------+-------+---------
 (0 rows)
 
 \da "no.such.aggregate.function"
@@ -5994,9 +5996,9 @@ List of access methods
 (0 rows)
 
 \dt "no.such.relation"
-      List of relations
- Schema | Name | Type | Owner 
---------+------+------+-------
+           List of relations
+ Schema | Name | Type | Owner | Storage 
+--------+------+------+-------+---------
 (0 rows)
 
 \dv "no.such.relation"
@@ -6134,9 +6136,9 @@ List of schemas
 \dA "no.such.schema"."no.such.access.method"
 improper qualified name (too many dotted names): "no.such.schema"."no.such.access.method"
 \dt "no.such.schema"."no.such.table.relation"
-      List of relations
- Schema | Name | Type | Owner 
---------+------+------+-------
+           List of relations
+ Schema | Name | Type | Owner | Storage 
+--------+------+------+-------+---------
 (0 rows)
 
 \da "no.such.schema"."no.such.aggregate.function"
@@ -6204,9 +6206,9 @@ improper qualified name (too many dotted names): "no.such.schema"."no.such.table
 (0 rows)
 
 \dt "no.such.schema"."no.such.relation"
-      List of relations
- Schema | Name | Type | Owner 
---------+------+------+-------
+           List of relations
+ Schema | Name | Type | Owner | Storage 
+--------+------+------+-------+---------
 (0 rows)
 
 \dv "no.such.schema"."no.such.relation"
@@ -6301,9 +6303,9 @@ improper qualified name (too many dotted names): "no.such.schema"."no.such.insta
 improper qualified name (too many dotted names): "no.such.schema"."no.such.event.trigger"
 -- again, but with current database and dotted schema qualifications.
 \dt regression."no.such.schema"."no.such.table.relation"
-      List of relations
- Schema | Name | Type | Owner 
---------+------+------+-------
+           List of relations
+ Schema | Name | Type | Owner | Storage 
+--------+------+------+-------+---------
 (0 rows)
 
 \da regression."no.such.schema"."no.such.aggregate.function"
@@ -6355,9 +6357,9 @@ improper qualified name (too many dotted names): "no.such.schema"."no.such.event
 (0 rows)
 
 \dt regression."no.such.schema"."no.such.relation"
-      List of relations
- Schema | Name | Type | Owner 
---------+------+------+-------
+           List of relations
+ Schema | Name | Type | Owner | Storage 
+--------+------+------+-------+---------
 (0 rows)
 
 \dv regression."no.such.schema"."no.such.relation"
