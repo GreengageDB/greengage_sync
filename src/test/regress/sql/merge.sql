@@ -953,6 +953,10 @@ WHEN NOT MATCHED AND s.a < 20 THEN
 	INSERT VALUES (a, b)');
 
 -- nothing
+-- GGDB: upstream plans this one as a Hash Join; with Greengage's estimates
+-- for the two replicated tables the Merge Join is the cheaper plan, and
+-- gen_implied_quals() carries the ON clause's a < -1000 over to the source
+-- side as well.
 SELECT explain_merge('
 MERGE INTO ex_mtarget t USING ex_msource s ON t.a = s.a AND t.a < -1000
 WHEN MATCHED AND t.a < 10 THEN
