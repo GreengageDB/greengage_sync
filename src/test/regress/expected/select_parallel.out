@@ -850,18 +850,15 @@ select * from
  Nested Loop Left Join
    ->  Values Scan on "*VALUES*"
    ->  Materialize
-         ->  Gather Motion 3:1  (slice1; segments: 3)
-               ->  Finalize GroupAggregate
-                     Group Key: tenk1.string4
-                     ->  Sort
-                           Sort Key: tenk1.string4
-                           ->  Redistribute Motion 3:3  (slice2; segments: 3)
-                                 Hash Key: tenk1.string4
-                                 ->  Partial GroupAggregate
-                                       Group Key: tenk1.string4
-                                       ->  Sort
-                                             Sort Key: tenk1.string4
-                                             ->  Seq Scan on tenk1
+         ->  Finalize GroupAggregate
+               Group Key: tenk1.string4
+               ->  Gather Motion 3:1  (slice1; segments: 3)
+                     Merge Key: tenk1.string4
+                     ->  Partial GroupAggregate
+                           Group Key: tenk1.string4
+                           ->  Sort
+                                 Sort Key: tenk1.string4
+                                 ->  Seq Scan on tenk1
  Optimizer: Postgres query optimizer
 (16 rows)
 
