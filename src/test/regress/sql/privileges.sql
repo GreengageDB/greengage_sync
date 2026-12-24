@@ -1071,7 +1071,11 @@ CREATE INDEX sro_idx ON sro_tab ((sro_ifun(a) + sro_ifun(0)))
 	WHERE sro_ifun(a + 10) > sro_ifun(10);
 DROP INDEX sro_idx;
 -- Do the same concurrently
-CREATE INDEX CONCURRENTLY sro_idx ON sro_tab ((sro_ifun(a) + sro_ifun(0)))
+-- GGDB: CREATE INDEX CONCURRENTLY is not supported, and recording its refusal
+-- here would leave sro_idx uncreated and the REINDEX cases below with no index
+-- to work on.  Build the index normally instead; REINDEX CONCURRENTLY keeps
+-- its statements and records the refusal, which leaves sro_idx intact.
+CREATE INDEX sro_idx ON sro_tab ((sro_ifun(a) + sro_ifun(0)))
 	WHERE sro_ifun(a + 10) > sro_ifun(10);
 -- REINDEX
 REINDEX TABLE sro_tab;
