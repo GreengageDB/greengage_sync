@@ -99,13 +99,9 @@ usage(const char *progname)
 	printf(_("  -P, --progress                 write progress messages\n"));
 	printf(_("  -R, --write-recovery-conf      write configuration for replication\n"
 			 "                                 (requires --source-server)\n"));
-<<<<<<< HEAD
 	printf(_("  -S, --slot=SLOTNAME            replication slot to use\n"));
-||||||| 2c7ea57e56c
-=======
 	printf(_("      --config-file=FILENAME     use specified main server configuration\n"
 			 "                                 file when running target cluster\n"));
->>>>>>> adadae45816
 	printf(_("      --debug                    write a lot of debug messages\n"));
 	printf(_("      --no-ensure-shutdown       do not automatically fix unclean shutdown\n"));
 	printf(_("  -V, --version                  output version information, then exit\n"));

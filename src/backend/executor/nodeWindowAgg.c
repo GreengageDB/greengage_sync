@@ -2446,98 +2446,7 @@ ExecWindowAgg(PlanState *pstate)
 	/* We need to loop as the runCondition or qual may filter out tuples */
 	for (;;)
 	{
-<<<<<<< HEAD
-		/* Initialize for first partition and set current row = 0 */
-		begin_partition(winstate);
-		/* If there are no input rows, we'll detect that and exit below */
-	}
-	else
-	{
-		/* Advance current row within partition */
-		winstate->currentpos++;
-		/* This might mean that the frame moves, too */
-		winstate->framehead_valid = false;
-		winstate->frametail_valid = false;
-		/* we don't need to invalidate grouptail here; see below */
-
-		if (!winstate->start_offset_var_free)
-			winstate->start_offset_valid = false;
-		if (!winstate->end_offset_var_free)
-			winstate->end_offset_valid = false;
-	}
-
-	/*
-	 * Spool all tuples up to and including the current row, if we haven't
-	 * already
-	 */
-	spool_tuples(winstate, winstate->currentpos);
-
-#ifdef FAULT_INJECTOR
-	/*
-	 * This routine is used for testing if we have allocated enough memory
-	 * for the tuplestore (winstate->buffer) in begin_partition(). If all
-	 * tuples of the current partition can be fitted in the memory, we
-	 * emit a notice saying 'fitted in memory'. If they cannot be fitted in
-	 * the memory, we emit a notice saying 'spilled to disk'. If there're
-	 * no input rows, we emit a notice saying 'no input rows'.
-	 *
-	 * NOTE: The fault-injector only triggers once, we emit the notice when
-	 * we finishes spooling all the tuples of the first partition.
-	 */
-	if (winstate->partition_spooled &&
-		winstate->currentpos >= winstate->spooled_rows &&
-		SIMPLE_FAULT_INJECTOR("winagg_after_spool_tuples") == FaultInjectorTypeSkip)
-	{
-		if (winstate->buffer)
-		{
-			if (tuplestore_in_memory(winstate->buffer))
-				ereport(NOTICE, (errmsg("winagg: tuplestore fitted in memory")));
-			else
-				ereport(NOTICE, (errmsg("winagg: tuplestore spilled to disk")));
-		}
-		else
-			ereport(NOTICE, (errmsg("winagg: no input rows")));
-	}
-#endif
-
-	/* Move to the next partition if we reached the end of this partition */
-	if (winstate->partition_spooled &&
-		winstate->currentpos >= winstate->spooled_rows)
-	{
-		release_partition(winstate);
-
-		if (winstate->more_partitions)
-||||||| 2c7ea57e56c
-		/* Initialize for first partition and set current row = 0 */
-		begin_partition(winstate);
-		/* If there are no input rows, we'll detect that and exit below */
-	}
-	else
-	{
-		/* Advance current row within partition */
-		winstate->currentpos++;
-		/* This might mean that the frame moves, too */
-		winstate->framehead_valid = false;
-		winstate->frametail_valid = false;
-		/* we don't need to invalidate grouptail here; see below */
-	}
-
-	/*
-	 * Spool all tuples up to and including the current row, if we haven't
-	 * already
-	 */
-	spool_tuples(winstate, winstate->currentpos);
-
-	/* Move to the next partition if we reached the end of this partition */
-	if (winstate->partition_spooled &&
-		winstate->currentpos >= winstate->spooled_rows)
-	{
-		release_partition(winstate);
-
-		if (winstate->more_partitions)
-=======
 		if (winstate->buffer == NULL)
->>>>>>> adadae45816
 		{
 			/* Initialize for first partition and set current row = 0 */
 			begin_partition(winstate);
@@ -2551,6 +2460,11 @@ ExecWindowAgg(PlanState *pstate)
 			winstate->framehead_valid = false;
 			winstate->frametail_valid = false;
 			/* we don't need to invalidate grouptail here; see below */
+
+			if (!winstate->start_offset_var_free)
+				winstate->start_offset_valid = false;
+			if (!winstate->end_offset_var_free)
+				winstate->end_offset_valid = false;
 		}
 
 		/*
@@ -2558,6 +2472,34 @@ ExecWindowAgg(PlanState *pstate)
 		 * already
 		 */
 		spool_tuples(winstate, winstate->currentpos);
+
+#ifdef FAULT_INJECTOR
+		/*
+		 * This routine is used for testing if we have allocated enough memory
+		 * for the tuplestore (winstate->buffer) in begin_partition(). If all
+		 * tuples of the current partition can be fitted in the memory, we
+		 * emit a notice saying 'fitted in memory'. If they cannot be fitted in
+		 * the memory, we emit a notice saying 'spilled to disk'. If there're
+		 * no input rows, we emit a notice saying 'no input rows'.
+		 *
+		 * NOTE: The fault-injector only triggers once, we emit the notice when
+		 * we finishes spooling all the tuples of the first partition.
+		 */
+		if (winstate->partition_spooled &&
+			winstate->currentpos >= winstate->spooled_rows &&
+			SIMPLE_FAULT_INJECTOR("winagg_after_spool_tuples") == FaultInjectorTypeSkip)
+		{
+			if (winstate->buffer)
+			{
+				if (tuplestore_in_memory(winstate->buffer))
+					ereport(NOTICE, (errmsg("winagg: tuplestore fitted in memory")));
+				else
+					ereport(NOTICE, (errmsg("winagg: tuplestore spilled to disk")));
+			}
+			else
+				ereport(NOTICE, (errmsg("winagg: no input rows")));
+		}
+#endif
 
 		/* Move to the next partition if we reached the end of this partition */
 		if (winstate->partition_spooled &&
@@ -2727,6 +2669,23 @@ ExecWindowAgg(PlanState *pstate)
 					 * Nothing else will match the runcondition.
 					 */
 					winstate->status = WINDOWAGG_DONE;
+
+					/*
+					 * GGDB: we will read no more from the subtree, and it has
+					 * not returned end-of-data.  Tell a sending Motion below us
+					 * to stop, so that it does not wait for a consumer that
+					 * will never come back; see ExecSquelchNode().  A rescan
+					 * un-squelches the subtree and resets status, so this is
+					 * safe for a WindowAgg that runs again.
+					 *
+					 * Only the subtree is squelched, not this node: a parent
+					 * that calls us again must get NULL, which the
+					 * WINDOWAGG_DONE test above gives it, rather than the
+					 * "cannot execute squelched plan node" error of
+					 * ExecProcNode().
+					 */
+					ExecSquelchNode(outerPlanState(winstate));
+
 					return NULL;
 				}
 			}

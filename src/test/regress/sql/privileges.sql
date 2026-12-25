@@ -1071,7 +1071,11 @@ CREATE INDEX sro_idx ON sro_tab ((sro_ifun(a) + sro_ifun(0)))
 	WHERE sro_ifun(a + 10) > sro_ifun(10);
 DROP INDEX sro_idx;
 -- Do the same concurrently
-CREATE INDEX CONCURRENTLY sro_idx ON sro_tab ((sro_ifun(a) + sro_ifun(0)))
+-- GGDB: CREATE INDEX CONCURRENTLY is not supported, and recording its refusal
+-- here would leave sro_idx uncreated and the REINDEX cases below with no index
+-- to work on.  Build the index normally instead; REINDEX CONCURRENTLY keeps
+-- its statements and records the refusal, which leaves sro_idx intact.
+CREATE INDEX sro_idx ON sro_tab ((sro_ifun(a) + sro_ifun(0)))
 	WHERE sro_ifun(a + 10) > sro_ifun(10);
 -- REINDEX
 REINDEX TABLE sro_tab;
@@ -1135,7 +1139,10 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN
 	RETURN 2;
 END$$;
-CREATE MATERIALIZED VIEW sro_index_mv AS SELECT 1 AS c;
+-- GGDB: the view needs an explicit distribution key.  The planner picks "c" by
+-- itself, but ORCA leaves a CTAS without a DISTRIBUTED BY clause randomly
+-- distributed, and a unique index is incompatible with that.
+CREATE MATERIALIZED VIEW sro_index_mv AS SELECT 1 AS c DISTRIBUTED BY (c);
 CREATE UNIQUE INDEX ON sro_index_mv (c) WHERE unwanted_grant_nofail(1) > 0;
 \c -
 REFRESH MATERIALIZED VIEW CONCURRENTLY sro_index_mv;

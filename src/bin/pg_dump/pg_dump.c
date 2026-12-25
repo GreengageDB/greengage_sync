@@ -1678,7 +1678,6 @@ expand_table_name_patterns(Archive *fout,
 }
 
 /*
-<<<<<<< HEAD
  * Parse the OIDs matching the given list of patterns separated by non-digit
  * characters, and append them to the given OID list.
  */
@@ -1705,8 +1704,9 @@ expand_oid_patterns(SimpleStringList *patterns, SimpleOidList *oids)
 
 		free(oidstr);
 	}
-||||||| 2c7ea57e56c
-=======
+}
+
+/*
  * Verifies that the connected database name matches the given database name,
  * and if not, dies with an error about the given pattern.
  *
@@ -1724,7 +1724,6 @@ prohibit_crossdb_refs(PGconn *conn, const char *dbname, const char *pattern)
 	if (strcmp(db, dbname) != 0)
 		pg_fatal("cross-database references are not implemented: %s",
 				 pattern);
->>>>>>> adadae45816
 }
 
 /*
@@ -5145,30 +5144,12 @@ binary_upgrade_set_pg_class_oids(Archive *fout,
 		appendPQExpBufferStr(upgrade_buffer,
 						"\n-- For binary upgrade, must preserve pg_class oids\n");
 		appendPQExpBuffer(upgrade_buffer,
-<<<<<<< HEAD
 						  "SELECT pg_catalog.binary_upgrade_set_next_heap_pg_class_oid('%u'::pg_catalog.oid, "
 						  "'%u'::pg_catalog.oid, $$%s$$::text);\n",
 						  tblinfo->dobj.catId.oid, tblinfo->dobj.namespace->dobj.catId.oid, tblinfo->dobj.name);
 		/* Only tables have toast tables, not indexes
 		 * Starting GPDB7 CO tables no longer have TOAST tables. Hence, ignore
 		 * toast OIDs for CO tables to avoid upgrade failures.
-||||||| 2c7ea57e56c
-						  "SELECT pg_catalog.binary_upgrade_set_next_heap_pg_class_oid('%u'::pg_catalog.oid);\n",
-						  pg_class_oid);
-
-		/*
-		 * Not every relation has storage. Also, in a pre-v12 database,
-		 * partitioned tables have a relfilenode, which should not be preserved
-		 * when upgrading.
-=======
-						  "SELECT pg_catalog.binary_upgrade_set_next_heap_pg_class_oid('%u'::pg_catalog.oid);\n",
-						  pg_class_oid);
-
-		/*
-		 * Not every relation has storage. Also, in a pre-v12 database,
-		 * partitioned tables have a relfilenode, which should not be
-		 * preserved when upgrading.
->>>>>>> adadae45816
 		 */
 		if ((OidIsValid(tblinfo->toast_oid) && !tblinfo->aotbl) ||
 					(OidIsValid(tblinfo->toast_oid) &&

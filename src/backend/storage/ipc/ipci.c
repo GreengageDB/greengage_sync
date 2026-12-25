@@ -99,6 +99,38 @@ RequestAddinShmemSpace(Size size)
 }
 
 /*
+ * GGDB: RequestGreengageShmem
+ *		Make the shared-memory requests of Greengage's own structures.
+ *
+ * RequestNamedLWLockTranche() and RequestAddinShmemSpace() are only allowed
+ * while process_shmem_requests_in_progress is set, which the postmaster does
+ * around the shmem_request_hook of preloaded libraries.  Greengage's tranches
+ * belong to the server itself, so they are requested here instead, from both
+ * callers of CalculateShmemSize() -- the bootstrap and single-user backends
+ * never run process_shmem_requests().
+ *
+ * The requests must be made exactly once per postmaster, hence the flag:
+ * reset_shared() calls CreateSharedMemoryAndSemaphores() again after a crash
+ * restart, while the request array lives in postmaster-local memory and
+ * survives it.
+ */
+static void
+RequestGreengageShmem(void)
+{
+	static bool done = false;
+
+	if (done)
+		return;
+	done = true;
+
+	process_shmem_requests_in_progress = true;
+
+	RequestNamedLWLockTranche("SharedSnapshotLocks", NUM_SHARED_SNAPSHOT_SLOTS);
+
+	process_shmem_requests_in_progress = false;
+}
+
+/*
  * CalculateShmemSize
  *		Calculates the amount of shared memory and number of semaphores needed.
  *
@@ -187,7 +219,6 @@ CalculateShmemSize(int *num_semaphores)
 	size = add_size(size, ShmemBackendArraySize());
 #endif
 
-<<<<<<< HEAD
 	size = add_size(size, tmShmemSize());
 	size = add_size(size, CancelBackendMsgShmemSize());
 	size = add_size(size, WorkFileShmemSize());
@@ -197,14 +228,7 @@ CalculateShmemSize(int *num_semaphores)
 	size = add_size(size, FaultInjector_ShmemSize());
 #endif
 
-	/* freeze the addin request size and include it */
-	addin_request_allowed = false;
-||||||| 2c7ea57e56c
-	/* freeze the addin request size and include it */
-	addin_request_allowed = false;
-=======
 	/* include additional requested shmem from preload libraries */
->>>>>>> adadae45816
 	size = add_size(size, total_addin_request);
 
 	/* might as well round it off to a multiple of a typical page size */
@@ -253,6 +277,9 @@ CreateSharedMemoryAndSemaphores(void)
 		PGShmemHeader *seghdr;
 		Size		size;
 		int			numSemas;
+
+		/* GGDB: our own requests, before anything is sized */
+		RequestGreengageShmem();
 
 		/* Compute the size of the shared-memory block */
 		size = CalculateShmemSize(&numSemas);
@@ -452,6 +479,9 @@ InitializeShmemGUCs(void)
 	Size		size_b;
 	Size		size_mb;
 	Size		hp_size;
+
+	/* GGDB: our own requests, so that the reported size accounts for them */
+	RequestGreengageShmem();
 
 	/*
 	 * Calculate the shared memory size and round up to the nearest megabyte.
