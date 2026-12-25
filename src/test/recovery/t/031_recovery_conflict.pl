@@ -34,6 +34,19 @@ temp_tablespaces = $tablespace1
 # nice to get some minimal coverage of that code.
 log_recovery_conflict_waits = on
 deadlock_timeout = 10ms
+
+# GGDB: the snapshot conflict needs VACUUM to actually prune the dead HOT
+# tuples, and on this node it would not.  PostgreSQL::Test::Cluster starts
+# every node as content 0, so GetDistOldestXmin() (procarray.c) caps the
+# vacuum horizon with DistributedLog_GetOldestXmin(), whose shared value is
+# initialised to latestCompletedXid at postmaster start and is only ever
+# advanced by a distributed snapshot arriving from a QD.  A lone node never
+# gets one, so no transaction that commits after startup is ever below the
+# horizon and nothing committed-dead is removable.  maintenance_mode is the
+# switch that says "this node has no distributed transactions": its only
+# other effect is to refuse non-maintenance connections in GP_ROLE_DISPATCH
+# (postinit.c), and this node runs in utility mode.
+maintenance_mode = on
 ]);
 $node_primary->start;
 
@@ -223,6 +236,9 @@ check_conflict_stat("tablespace");
 
 
 ## RECOVERY CONFLICT 5: Deadlock
+# GPDB: PREPARE TRANSACTION is not supported on GPDB, skip
+SKIP: {
+	skip "PREPARE TRANSACTION not implemented on GPDB", 4;
 $sect = "startup deadlock";
 $expected_conflicts++;
 
@@ -295,6 +311,7 @@ $node_standby->adjust_conf('postgresql.conf', 'max_standby_streaming_delay',
 	'50ms');
 $node_standby->restart();
 reconnect_and_clear();
+} # end SKIP
 
 
 # Check that expected number of conflicts show in pg_stat_database. Needs to
