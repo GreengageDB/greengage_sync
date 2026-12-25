@@ -20,7 +20,7 @@
 #include "nodes/parsenodes.h"
 #include "storage/dbdirnode.h"
 
-extern bool allow_in_place_tablespaces;
+extern PGDLLIMPORT bool allow_in_place_tablespaces;
 
 /* XLOG stuff */
 #define XLOG_TBLSPC_CREATE		0x00

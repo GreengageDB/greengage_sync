@@ -254,8 +254,16 @@ CREATE FUNCTION binary_coercible(oid, oid)
 CREATE FUNCTION ttdummy ()
     RETURNS trigger
     AS :'regresslib'
+<<<<<<< HEAD
     LANGUAGE C READS SQL DATA;
 CREATE FUNCTION get_column_offset (oid[])
+||||||| 2c7ea57e56c
+    LANGUAGE C;
+CREATE FUNCTION get_column_offset (oid[])
+=======
+    LANGUAGE C;
+CREATE FUNCTION get_columns_length(oid[])
+>>>>>>> adadae45816
     RETURNS int
     AS :'regresslib'
     LANGUAGE C STRICT STABLE PARALLEL SAFE;

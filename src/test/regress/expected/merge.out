@@ -812,6 +812,19 @@ SELECT * FROM wq_target;
    1 |     299
 (1 row)
 
+-- check source-side whole-row references
+BEGIN;
+MERGE INTO wq_target t
+USING wq_source s ON (t.tid = s.sid)
+WHEN matched and t = s or t.tid = s.sid THEN
+	UPDATE SET balance = t.balance + s.balance;
+SELECT * FROM wq_target;
+ tid | balance 
+-----+---------
+   1 |     399
+(1 row)
+
+ROLLBACK;
 -- check if subqueries work in the conditions?
 MERGE INTO wq_target t
 USING wq_source s ON t.tid = s.sid
@@ -1294,6 +1307,7 @@ BEGIN
         EXECUTE 'explain (analyze, timing off, summary off, costs off) ' ||
 		  query
     LOOP
+<<<<<<< HEAD
         ln := regexp_replace(ln, 'Memory: \S*',  'Memory: xxx');
         -- GGDB: Greengage appends a per-slice "Executor Memory: ...
         -- Segments: N  Max: ... (segment M)" line with no upstream
@@ -1301,6 +1315,11 @@ BEGIN
         -- would widen the whole table's header against upstream's;
         -- drop the line instead of masking it.
         CONTINUE WHEN ln ~ 'Executor Memory';
+||||||| 2c7ea57e56c
+        ln := regexp_replace(ln, 'Memory: \S*',  'Memory: xxx');
+=======
+        ln := regexp_replace(ln, '(Memory( Usage)?|Buckets|Batches): \S*',  '\1: xxx', 'g');
+>>>>>>> adadae45816
         RETURN NEXT ln;
     END LOOP;
 END;
@@ -1313,6 +1332,15 @@ WHEN MATCHED THEN
                             explain_merge                             
 ----------------------------------------------------------------------
  Merge on ex_mtarget t (actual rows=0 loops=1)
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+   Tuples Inserted: 0
+   Tuples Updated: 50
+   Tuples Deleted: 0
+   Tuples Skipped: 0
+=======
+   Tuples: updated=50
+>>>>>>> adadae45816
    ->  Merge Join (actual rows=50 loops=1)
          Merge Cond: (t.a = s.a)
          ->  Sort (actual rows=50 loops=1)
@@ -1333,6 +1361,15 @@ WHEN MATCHED AND t.a < 10 THEN
                             explain_merge                             
 ----------------------------------------------------------------------
  Merge on ex_mtarget t (actual rows=0 loops=1)
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+   Tuples Inserted: 0
+   Tuples Updated: 5
+   Tuples Deleted: 0
+   Tuples Skipped: 45
+=======
+   Tuples: updated=5 skipped=45
+>>>>>>> adadae45816
    ->  Merge Join (actual rows=50 loops=1)
          Merge Cond: (t.a = s.a)
          ->  Sort (actual rows=50 loops=1)
@@ -1355,6 +1392,15 @@ WHEN MATCHED AND t.a >= 10 AND t.a <= 20 THEN
                             explain_merge                             
 ----------------------------------------------------------------------
  Merge on ex_mtarget t (actual rows=0 loops=1)
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+   Tuples Inserted: 0
+   Tuples Updated: 5
+   Tuples Deleted: 5
+   Tuples Skipped: 40
+=======
+   Tuples: updated=5 deleted=5 skipped=40
+>>>>>>> adadae45816
    ->  Merge Join (actual rows=50 loops=1)
          Merge Cond: (t.a = s.a)
          ->  Sort (actual rows=50 loops=1)
@@ -1375,6 +1421,15 @@ WHEN NOT MATCHED AND s.a < 10 THEN
                             explain_merge                             
 ----------------------------------------------------------------------
  Merge on ex_mtarget t (actual rows=0 loops=1)
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+   Tuples Inserted: 4
+   Tuples Updated: 0
+   Tuples Deleted: 0
+   Tuples Skipped: 96
+=======
+   Tuples: inserted=4 skipped=96
+>>>>>>> adadae45816
    ->  Merge Left Join (actual rows=100 loops=1)
          Merge Cond: (s.a = t.a)
          ->  Sort (actual rows=100 loops=1)
@@ -1399,6 +1454,15 @@ WHEN NOT MATCHED AND s.a < 20 THEN
                             explain_merge                             
 ----------------------------------------------------------------------
  Merge on ex_mtarget t (actual rows=0 loops=1)
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+   Tuples Inserted: 10
+   Tuples Updated: 9
+   Tuples Deleted: 5
+   Tuples Skipped: 76
+=======
+   Tuples: inserted=10 updated=9 deleted=5 skipped=76
+>>>>>>> adadae45816
    ->  Merge Left Join (actual rows=100 loops=1)
          Merge Cond: (s.a = t.a)
          ->  Sort (actual rows=100 loops=1)
@@ -1410,6 +1474,29 @@ WHEN NOT MATCHED AND s.a < 20 THEN
                Sort Method:  quicksort  Memory: xxx
                ->  Seq Scan on ex_mtarget t (actual rows=49 loops=1)
 (12 rows)
+<<<<<<< HEAD
+||||||| 2c7ea57e56c
+(15 rows)
+=======
+
+-- nothing
+SELECT explain_merge('
+MERGE INTO ex_mtarget t USING ex_msource s ON t.a = s.a AND t.a < -1000
+WHEN MATCHED AND t.a < 10 THEN
+	DO NOTHING');
+                           explain_merge                            
+--------------------------------------------------------------------
+ Merge on ex_mtarget t (actual rows=0 loops=1)
+   ->  Hash Join (actual rows=0 loops=1)
+         Hash Cond: (s.a = t.a)
+         ->  Seq Scan on ex_msource s (actual rows=1 loops=1)
+         ->  Hash (actual rows=0 loops=1)
+               Buckets: xxx  Batches: xxx  Memory Usage: xxx
+               ->  Seq Scan on ex_mtarget t (actual rows=0 loops=1)
+                     Filter: (a < '-1000'::integer)
+                     Rows Removed by Filter: 54
+(9 rows)
+>>>>>>> adadae45816
 
 DROP TABLE ex_msource, ex_mtarget;
 DROP FUNCTION explain_merge(text);

@@ -233,8 +233,14 @@ report_clusters_compatible(void)
 
 		/* stops new cluster */
 		stop_postmaster(false);
+<<<<<<< HEAD
 		if (get_check_fatal_occurred())
 			exit(1);
+||||||| 2c7ea57e56c
+=======
+
+		cleanup_output_dirs();
+>>>>>>> adadae45816
 		exit(0);
 	}
 
@@ -312,6 +318,7 @@ check_cluster_versions(void)
 	 * upgrades
 	 */
 
+<<<<<<< HEAD
 	/*
 	 * Upgrading from anything older than an 9.4 based Greenplum (GPDB6) is not supported.
 	 */
@@ -332,6 +339,14 @@ check_cluster_versions(void)
 
 	/* cluster versions should already have been obtained */
 	Assert(new_cluster.major_version != 0);
+||||||| 2c7ea57e56c
+	if (GET_MAJOR_VERSION(old_cluster.major_version) < 902)
+		pg_fatal("This utility can only upgrade from PostgreSQL version 9.2 and later.\n");
+=======
+	if (GET_MAJOR_VERSION(old_cluster.major_version) < 902)
+		pg_fatal("This utility can only upgrade from PostgreSQL version %s and later.\n",
+				 "9.2");
+>>>>>>> adadae45816
 
 	/* Only current PG version is supported as a target */
 	if (GET_MAJOR_VERSION(new_cluster.major_version) != GET_MAJOR_VERSION(PG_VERSION_NUM))
