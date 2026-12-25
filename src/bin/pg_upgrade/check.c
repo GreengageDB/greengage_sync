@@ -235,6 +235,8 @@ report_clusters_compatible(void)
 		stop_postmaster(false);
 		if (get_check_fatal_occurred())
 			exit(1);
+
+		cleanup_output_dirs();
 		exit(0);
 	}
 

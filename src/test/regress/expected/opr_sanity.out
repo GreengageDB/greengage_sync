@@ -128,10 +128,10 @@ WHERE p1.oid < p2.oid AND
      p1.pronargs != p2.pronargs);
  oid  |      proname      | oid  |       proname       
 ------+-------------------+------+---------------------
- 6212 | int2_matrix_accum | 6214 | int8_matrix_accum
- 6212 | int2_matrix_accum | 6215 | float8_matrix_accum
- 6213 | int4_matrix_accum | 6214 | int8_matrix_accum
- 6213 | int4_matrix_accum | 6215 | float8_matrix_accum
+ 7015 | int2_matrix_accum | 7018 | float8_matrix_accum
+ 7015 | int2_matrix_accum | 7017 | int8_matrix_accum
+ 7016 | int4_matrix_accum | 7018 | float8_matrix_accum
+ 7016 | int4_matrix_accum | 7017 | int8_matrix_accum
 (4 rows)
 
 -- Look for uses of different type OIDs in the argument/result type fields

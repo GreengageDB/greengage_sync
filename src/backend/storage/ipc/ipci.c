@@ -80,26 +80,54 @@ int			shared_memory_type = DEFAULT_SHARED_MEMORY_TYPE;
 shmem_startup_hook_type shmem_startup_hook = NULL;
 
 static Size total_addin_request = 0;
-static bool addin_request_allowed = true;
-
 
 /*
  * RequestAddinShmemSpace
  *		Request that extra shmem space be allocated for use by
  *		a loadable module.
  *
- * This is only useful if called from the _PG_init hook of a library that
- * is loaded into the postmaster via shared_preload_libraries.  Once
- * shared memory has been allocated, calls will be ignored.  (We could
- * raise an error, but it seems better to make it a no-op, so that
- * libraries containing such calls can be reloaded if needed.)
+ * This may only be called via the shmem_request_hook of a library that is
+ * loaded into the postmaster via shared_preload_libraries.  Calls from
+ * elsewhere will fail.
  */
 void
 RequestAddinShmemSpace(Size size)
 {
-	if (IsUnderPostmaster || !addin_request_allowed)
-		return;					/* too late */
+	if (!process_shmem_requests_in_progress)
+		elog(FATAL, "cannot request additional shared memory outside shmem_request_hook");
 	total_addin_request = add_size(total_addin_request, size);
+}
+
+/*
+ * GGDB: RequestGreengageShmem
+ *		Make the shared-memory requests of Greengage's own structures.
+ *
+ * RequestNamedLWLockTranche() and RequestAddinShmemSpace() are only allowed
+ * while process_shmem_requests_in_progress is set, which the postmaster does
+ * around the shmem_request_hook of preloaded libraries.  Greengage's tranches
+ * belong to the server itself, so they are requested here instead, from both
+ * callers of CalculateShmemSize() -- the bootstrap and single-user backends
+ * never run process_shmem_requests().
+ *
+ * The requests must be made exactly once per postmaster, hence the flag:
+ * reset_shared() calls CreateSharedMemoryAndSemaphores() again after a crash
+ * restart, while the request array lives in postmaster-local memory and
+ * survives it.
+ */
+static void
+RequestGreengageShmem(void)
+{
+	static bool done = false;
+
+	if (done)
+		return;
+	done = true;
+
+	process_shmem_requests_in_progress = true;
+
+	RequestNamedLWLockTranche("SharedSnapshotLocks", NUM_SHARED_SNAPSHOT_SLOTS);
+
+	process_shmem_requests_in_progress = false;
 }
 
 /*
@@ -108,9 +136,6 @@ RequestAddinShmemSpace(Size size)
  *
  * If num_semaphores is not NULL, it will be set to the number of semaphores
  * required.
- *
- * Note that this function freezes the additional shared memory request size
- * from loadable modules.
  */
 Size
 CalculateShmemSize(int *num_semaphores)
@@ -203,8 +228,7 @@ CalculateShmemSize(int *num_semaphores)
 	size = add_size(size, FaultInjector_ShmemSize());
 #endif
 
-	/* freeze the addin request size and include it */
-	addin_request_allowed = false;
+	/* include additional requested shmem from preload libraries */
 	size = add_size(size, total_addin_request);
 
 	/* might as well round it off to a multiple of a typical page size */
@@ -253,6 +277,9 @@ CreateSharedMemoryAndSemaphores(void)
 		PGShmemHeader *seghdr;
 		Size		size;
 		int			numSemas;
+
+		/* GGDB: our own requests, before anything is sized */
+		RequestGreengageShmem();
 
 		/* Compute the size of the shared-memory block */
 		size = CalculateShmemSize(&numSemas);
@@ -453,13 +480,17 @@ InitializeShmemGUCs(void)
 	Size		size_mb;
 	Size		hp_size;
 
+	/* GGDB: our own requests, so that the reported size accounts for them */
+	RequestGreengageShmem();
+
 	/*
 	 * Calculate the shared memory size and round up to the nearest megabyte.
 	 */
 	size_b = CalculateShmemSize(NULL);
 	size_mb = add_size(size_b, (1024 * 1024) - 1) / (1024 * 1024);
 	sprintf(buf, "%zu", size_mb);
-	SetConfigOption("shared_memory_size", buf, PGC_INTERNAL, PGC_S_OVERRIDE);
+	SetConfigOption("shared_memory_size", buf,
+					PGC_INTERNAL, PGC_S_DYNAMIC_DEFAULT);
 
 	/*
 	 * Calculate the number of huge pages required.
@@ -471,6 +502,7 @@ InitializeShmemGUCs(void)
 
 		hp_required = add_size(size_b / hp_size, 1);
 		sprintf(buf, "%zu", hp_required);
-		SetConfigOption("shared_memory_size_in_huge_pages", buf, PGC_INTERNAL, PGC_S_OVERRIDE);
+		SetConfigOption("shared_memory_size_in_huge_pages", buf,
+						PGC_INTERNAL, PGC_S_DYNAMIC_DEFAULT);
 	}
 }

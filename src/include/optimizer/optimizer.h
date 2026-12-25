@@ -99,6 +99,9 @@ extern PGDLLIMPORT double parallel_setup_cost;
 extern PGDLLIMPORT double recursive_worktable_factor;
 extern PGDLLIMPORT int effective_cache_size;
 
+/* GGDB: clamp_row_est() is a static inline in optimizer/cost.h */
+extern long clamp_cardinality_to_long(Cardinality x);
+
 /* in path/indxpath.c: */
 
 extern bool is_pseudo_constant_for_index(PlannerInfo *root, Node *expr,
@@ -115,8 +118,8 @@ typedef enum
 }			ForceParallelMode;
 
 /* GUC parameters */
-extern int	force_parallel_mode;
-extern bool parallel_leader_participation;
+extern PGDLLIMPORT int force_parallel_mode;
+extern PGDLLIMPORT bool parallel_leader_participation;
 
 extern struct PlannedStmt *planner(Query *parse, const char *query_string,
 								   int cursorOptions,

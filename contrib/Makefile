@@ -45,6 +45,7 @@ SUBDIRS = \
 		pgrowlocks	\
 		pgstattuple	\
 		pg_visibility	\
+		pg_walinspect	\
 		seg		\
 		spi		\
 		tablefunc	\

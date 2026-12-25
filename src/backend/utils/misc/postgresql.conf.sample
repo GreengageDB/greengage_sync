@@ -533,9 +533,9 @@ optimizer_analyze_root_partition = on # stats collection on root partitions
 					# statements from all transactions, 0.0 never logs
 
 #log_startup_progress_interval = 10s	# Time between progress updates for
-										# long-running startup operations.
-										# 0 disables the feature, > 0 indicates
-										# the interval in milliseconds.
+					# long-running startup operations.
+					# 0 disables the feature, > 0 indicates
+					# the interval in milliseconds.
 
 # - What to Log -
 
@@ -632,7 +632,7 @@ optimizer_analyze_root_partition = on # stats collection on root partitions
 #track_io_timing = off
 #track_wal_io_timing = off
 #track_functions = none			# none, pl, all
-#stats_fetch_consistency = none
+#stats_fetch_consistency = cache
 
 #stats_queue_level = off
 

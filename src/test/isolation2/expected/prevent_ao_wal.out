@@ -15,7 +15,7 @@
 
 GP_IGNORE: formatted by atmsort.pm
 -- start_matchignore
--- m/pg_waldump: fatal: error in WAL record at */
+-- m/pg_waldump: error: error in WAL record at */
 -- m/.*The 'DISTRIBUTED BY' clause determines the distribution of data*/
 -- m/.*Table doesn't have 'DISTRIBUTED BY' clause*/
 -- end_matchignore
@@ -81,7 +81,7 @@ rmgr: Appendonly  len (rec/tot):    114/   114, tx:        561, lsn: 0/10041738,
 rmgr: Appendonly  len (rec/tot):    114/   114, tx:        561, lsn: 0/100417B0, prev 0/10041738, desc: APPENDONLY_INSERT insert: rel 1663/16429/16388 seg/offset:129/0 len:64
 rmgr: Appendonly  len (rec/tot):     50/    50, tx:        562, lsn: 0/10041908, prev 0/100418D8, desc: APPENDONLY_TRUNCATE truncate: rel 1663/16429/16388 seg/offset:0/0
 rmgr: Appendonly  len (rec/tot):     50/    50, tx:        562, lsn: 0/10041940, prev 0/10041908, desc: APPENDONLY_TRUNCATE truncate: rel 1663/16429/16388 seg/offset:128/0
-pg_waldump: fatal: error in WAL record at 0/10081FB8: invalid record length at 0/10081FE8: wanted 24, got 0
+pg_waldump: error: error in WAL record at 0/10081FB8: invalid record length at 0/10081FE8: wanted 24, got 0
 
 
 -- *********** Set wal_level=minimal **************

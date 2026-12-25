@@ -350,6 +350,7 @@ typedef struct A_Expr
 typedef struct A_Const
 {
 	NodeTag		type;
+
 	/*
 	 * Value nodes are inline for performance.  You can treat 'val' as a node,
 	 * as in IsA(&val, Integer).  'val' is not valid if isnull is true.
@@ -836,7 +837,8 @@ typedef struct DefElem
 	NodeTag		type;
 	char	   *defnamespace;	/* NULL if unqualified name */
 	char	   *defname;
-	Node	   *arg;			/* typically Integer, Float, String, or TypeName */
+	Node	   *arg;			/* typically Integer, Float, String, or
+								 * TypeName */
 	DefElemAction defaction;	/* unspecified action, or SET/ADD/DROP */
 	int			location;		/* token location, or -1 if unknown */
 } DefElem;
@@ -1248,7 +1250,7 @@ typedef struct RangeTblEntry
 	 * Fields valid for ENR RTEs (else NULL/zero):
 	 */
 	char	   *enrname;		/* name of ephemeral named relation */
-	Cardinality	enrtuples;		/* estimated or actual from caller */
+	Cardinality enrtuples;		/* estimated or actual from caller */
 
 	/* GPDB: Valid for base-relations, true if GP_DIST_RANDOM
 	 * pseudo-function was specified as modifier in FROM-clause
@@ -1506,6 +1508,7 @@ typedef struct WindowClause
 	int			frameOptions;	/* frame_clause options, see WindowDef */
 	Node	   *startOffset;	/* expression for starting bound, if any */
 	Node	   *endOffset;		/* expression for ending bound, if any */
+	List	   *runCondition;	/* qual to help short-circuit execution */
 	Oid			startInRangeFunc;	/* in_range function for startOffset */
 	Oid			endInRangeFunc; /* in_range function for endOffset */
 	Oid			inRangeColl;	/* collation for in_range tests */
@@ -1713,7 +1716,7 @@ typedef enum JsonQuotes
  * JsonTableColumnType -
  *		enumeration of JSON_TABLE column types
  */
-typedef enum
+typedef enum JsonTableColumnType
 {
 	JTC_FOR_ORDINALITY,
 	JTC_REGULAR,
@@ -1721,12 +1724,6 @@ typedef enum
 	JTC_FORMATTED,
 	JTC_NESTED,
 } JsonTableColumnType;
-
-/*
- * JsonPathSpec -
- *		representation of JSON path constant
- */
-typedef char *JsonPathSpec;
 
 /*
  * JsonOutput -
@@ -1776,7 +1773,7 @@ typedef struct JsonFuncExpr
 	JsonOutput *output;			/* output clause, if specified */
 	JsonBehavior *on_empty;		/* ON EMPTY behavior, if specified */
 	JsonBehavior *on_error;		/* ON ERROR behavior, if specified */
-	JsonWrapper	wrapper;		/* array wrapper behavior (JSON_QUERY only) */
+	JsonWrapper wrapper;		/* array wrapper behavior (JSON_QUERY only) */
 	bool		omit_quotes;	/* omit or keep quotes? (JSON_QUERY only) */
 	int			location;		/* token location, or -1 if unknown */
 } JsonFuncExpr;
@@ -1789,17 +1786,17 @@ typedef struct JsonTableColumn
 {
 	NodeTag		type;
 	JsonTableColumnType coltype;	/* column type */
-	char	   *name;				/* column name */
-	TypeName   *typeName;			/* column type name */
-	JsonPathSpec pathspec;			/* path specification, if any */
-	char	   *pathname;			/* path name, if any */
-	JsonFormat *format;				/* JSON format clause, if specified */
-	JsonWrapper	wrapper;			/* WRAPPER behavior for formatted columns */
-	bool		omit_quotes;		/* omit or keep quotes on scalar strings? */
-	List	   *columns;			/* nested columns */
-	JsonBehavior *on_empty;			/* ON EMPTY behavior */
-	JsonBehavior *on_error;			/* ON ERROR behavior */
-	int			location;			/* token location, or -1 if unknown */
+	char	   *name;			/* column name */
+	TypeName   *typeName;		/* column type name */
+	char	   *pathspec;		/* path specification, if any */
+	char	   *pathname;		/* path name, if any */
+	JsonFormat *format;			/* JSON format clause, if specified */
+	JsonWrapper wrapper;		/* WRAPPER behavior for formatted columns */
+	bool		omit_quotes;	/* omit or keep quotes on scalar strings? */
+	List	   *columns;		/* nested columns */
+	JsonBehavior *on_empty;		/* ON EMPTY behavior */
+	JsonBehavior *on_error;		/* ON ERROR behavior */
+	int			location;		/* token location, or -1 if unknown */
 } JsonTableColumn;
 
 /*
@@ -1834,12 +1831,12 @@ typedef struct JsonTablePlan JsonTablePlan;
 struct JsonTablePlan
 {
 	NodeTag		type;
-	JsonTablePlanType plan_type;		/* plan type */
+	JsonTablePlanType plan_type;	/* plan type */
 	JsonTablePlanJoinType join_type;	/* join type (for joined plan only) */
-	JsonTablePlan *plan1;				/* first joined plan */
-	JsonTablePlan *plan2;				/* second joined plan */
-	char	   *pathname;				/* path name (for simple plan only) */
-	int			location;				/* token location, or -1 if unknown */
+	JsonTablePlan *plan1;		/* first joined plan */
+	JsonTablePlan *plan2;		/* second joined plan */
+	char	   *pathname;		/* path name (for simple plan only) */
+	int			location;		/* token location, or -1 if unknown */
 };
 
 /*
@@ -1849,13 +1846,13 @@ struct JsonTablePlan
 typedef struct JsonTable
 {
 	NodeTag		type;
-	JsonCommon *common;					/* common JSON path syntax fields */
-	List	   *columns;				/* list of JsonTableColumn */
-	JsonTablePlan *plan;				/* join plan, if specified */
-	JsonBehavior *on_error;				/* ON ERROR behavior, if specified */
-	Alias	   *alias;					/* table alias in FROM clause */
-	bool		lateral;				/* does it have LATERAL prefix? */
-	int			location;				/* token location, or -1 if unknown */
+	JsonCommon *common;			/* common JSON path syntax fields */
+	List	   *columns;		/* list of JsonTableColumn */
+	JsonTablePlan *plan;		/* join plan, if specified */
+	JsonBehavior *on_error;		/* ON ERROR behavior, if specified */
+	Alias	   *alias;			/* table alias in FROM clause */
+	bool		lateral;		/* does it have LATERAL prefix? */
+	int			location;		/* token location, or -1 if unknown */
 } JsonTable;
 
 /*
@@ -1916,7 +1913,7 @@ typedef struct JsonObjectConstructor
 	NodeTag		type;
 	List	   *exprs;			/* list of JsonKeyValue pairs */
 	JsonOutput *output;			/* RETURNING clause, if specified  */
-	bool		absent_on_null;	/* skip NULL values? */
+	bool		absent_on_null; /* skip NULL values? */
 	bool		unique;			/* check key uniqueness? */
 	int			location;		/* token location, or -1 if unknown */
 } JsonObjectConstructor;
@@ -1930,7 +1927,7 @@ typedef struct JsonArrayConstructor
 	NodeTag		type;
 	List	   *exprs;			/* list of JsonValueExpr elements */
 	JsonOutput *output;			/* RETURNING clause, if specified  */
-	bool		absent_on_null;	/* skip NULL elements? */
+	bool		absent_on_null; /* skip NULL elements? */
 	int			location;		/* token location, or -1 if unknown */
 } JsonArrayConstructor;
 
@@ -1944,7 +1941,7 @@ typedef struct JsonArrayQueryConstructor
 	Node	   *query;			/* subquery */
 	JsonOutput *output;			/* RETURNING clause, if specified  */
 	JsonFormat *format;			/* FORMAT clause for subquery, if specified */
-	bool		absent_on_null;	/* skip NULL elements? */
+	bool		absent_on_null; /* skip NULL elements? */
 	int			location;		/* token location, or -1 if unknown */
 } JsonArrayQueryConstructor;
 
@@ -1970,9 +1967,9 @@ typedef struct JsonAggConstructor
 typedef struct JsonObjectAgg
 {
 	NodeTag		type;
-	JsonAggConstructor *constructor; /* common fields */
+	JsonAggConstructor *constructor;	/* common fields */
 	JsonKeyValue *arg;			/* object key-value pair */
-	bool		absent_on_null;	/* skip NULL values? */
+	bool		absent_on_null; /* skip NULL values? */
 	bool		unique;			/* check key uniqueness? */
 } JsonObjectAgg;
 
@@ -1983,9 +1980,9 @@ typedef struct JsonObjectAgg
 typedef struct JsonArrayAgg
 {
 	NodeTag		type;
-	JsonAggConstructor *constructor; /* common fields */
+	JsonAggConstructor *constructor;	/* common fields */
 	JsonValueExpr *arg;			/* array element expression */
-	bool		absent_on_null;	/* skip NULL elements? */
+	bool		absent_on_null; /* skip NULL elements? */
 } JsonArrayAgg;
 
 
@@ -2969,7 +2966,7 @@ typedef struct Constraint
 	char		generated_when; /* ALWAYS or BY DEFAULT */
 
 	/* Fields used for unique constraints (UNIQUE and PRIMARY KEY): */
-	bool		nulls_not_distinct;	/* null treatment for UNIQUE constraints */
+	bool		nulls_not_distinct; /* null treatment for UNIQUE constraints */
 	List	   *keys;			/* String nodes naming referenced key
 								 * column(s) */
 	List	   *including;		/* String nodes naming referenced nonkey
@@ -3774,7 +3771,7 @@ typedef struct IndexStmt
 	SubTransactionId oldFirstRelfilenodeSubid;	/* rd_firstRelfilenodeSubid of
 												 * oldNode */
 	bool		unique;			/* is index unique? */
-	bool		nulls_not_distinct;	/* null treatment for UNIQUE constraints */
+	bool		nulls_not_distinct; /* null treatment for UNIQUE constraints */
 	bool		primary;		/* is index a primary key? */
 	bool		isconstraint;	/* is it for a pkey/unique constraint? */
 	bool		deferrable;		/* is the constraint DEFERRABLE? */
