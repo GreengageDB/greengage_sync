@@ -899,6 +899,36 @@ create_tablespace_directories(const char *location, const Oid tablespaceoid)
 
 
 /*
+ * GGDB: EmitProcSignalBarrier() + WaitForProcSignalBarrier(), for a caller
+ * that runs with interrupts held off.
+ *
+ * WaitForProcSignalBarrier() waits for every backend, this one included, and a
+ * backend absorbs its own barrier only from CHECK_FOR_INTERRUPTS().  Upstream
+ * reaches these barriers from DropTableSpace() and tblspc_redo(), where
+ * interrupts are enabled; Greengage unlinks the directory at the very end of
+ * the transaction instead, and CommitTransaction(), AbortTransaction() and
+ * FinishPreparedTransaction() all hold interrupts off there, which makes
+ * CHECK_FOR_INTERRUPTS() a no-op.  Absorb the barrier by hand, or the wait
+ * below never ends.
+ */
+static void
+wait_for_smgrrelease_barrier(void)
+{
+	uint64		generation = EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE);
+
+	/*
+	 * EmitProcSignalBarrier() signalled us too, so the flag is normally
+	 * already set by the time we get here; set it unconditionally so that we
+	 * do not depend on the signal having been delivered yet.
+	 * ProcessProcSignalBarrier() is a no-op once the barrier is absorbed.
+	 */
+	ProcSignalBarrierPending = true;
+	ProcessProcSignalBarrier();
+
+	WaitForProcSignalBarrier(generation);
+}
+
+/*
  * This block was moved from DropTableSpace, just before inserting the
  * XLOG_TBLSPC_CREATE record we'd drop the directories.
  *
@@ -939,7 +969,7 @@ unlink_without_redo(Oid tablespace_oid_to_unlink)
 		 * wait until they're finished.
 		 */
 		LWLockRelease(TablespaceCreateLock);
-		WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
+		wait_for_smgrrelease_barrier();
 		LWLockAcquire(TablespaceCreateLock, LW_EXCLUSIVE);
 
 		/* And now try again. */
@@ -975,7 +1005,7 @@ unlink_during_redo(Oid tablepace_oid_to_unlink)
 	 * backend blocked on an LWLock never absorbs the barrier.
 	 */
 	LWLockRelease(TablespaceCreateLock);
-	WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
+	wait_for_smgrrelease_barrier();
 	LWLockAcquire(TablespaceCreateLock, LW_EXCLUSIVE);
 
 	/*
