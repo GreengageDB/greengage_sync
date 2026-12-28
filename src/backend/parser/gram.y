@@ -263,74 +263,6 @@ static void check_expressions_in_partition_key(PartitionSpec *spec, core_yyscan_
 	TypeName   *typnam;
 	FunctionParameter *fun_param;
 	FunctionParameterMode fun_param_mode;
-<<<<<<< HEAD
-	ObjectWithArgs		*objwithargs;
-	DefElem				*defelt;
-	SortBy				*sortby;
-	WindowDef			*windef;
-	JoinExpr			*jexpr;
-	IndexElem			*ielem;
-	StatsElem			*selem;
-	Alias				*alias;
-	RangeVar			*range;
-	IntoClause			*into;
-	WithClause			*with;
-	InferClause			*infer;
-	OnConflictClause	*onconflict;
-	A_Indices			*aind;
-	ResTarget			*target;
-	struct PrivTarget	*privtarget;
-	AccessPriv			*accesspriv;
-	struct ImportQual	*importqual;
-	InsertStmt			*istmt;
-	VariableSetStmt		*vsetstmt;
-	PartitionElem		*partelem;
-	PartitionSpec		*partspec;
-	PartitionBoundSpec	*partboundspec;
-	RoleSpec			*rolespec;
-	DistributionKeyElem *dkelem;
-	PublicationObjSpec	*publicationobjectspec;
-	struct SelectLimit	*selectlimit;
-	SetQuantifier	 setquantifier;
-	struct GroupClause  *groupclause;
-	MergeWhenClause		*mergewhen;
-	struct KeyActions	*keyactions;
-	struct KeyAction	*keyaction;
-	JsonBehavior		*jsbehavior;
-||||||| 2c7ea57e56c
-	ObjectWithArgs		*objwithargs;
-	DefElem				*defelt;
-	SortBy				*sortby;
-	WindowDef			*windef;
-	JoinExpr			*jexpr;
-	IndexElem			*ielem;
-	StatsElem			*selem;
-	Alias				*alias;
-	RangeVar			*range;
-	IntoClause			*into;
-	WithClause			*with;
-	InferClause			*infer;
-	OnConflictClause	*onconflict;
-	A_Indices			*aind;
-	ResTarget			*target;
-	struct PrivTarget	*privtarget;
-	AccessPriv			*accesspriv;
-	struct ImportQual	*importqual;
-	InsertStmt			*istmt;
-	VariableSetStmt		*vsetstmt;
-	PartitionElem		*partelem;
-	PartitionSpec		*partspec;
-	PartitionBoundSpec	*partboundspec;
-	RoleSpec			*rolespec;
-	PublicationObjSpec	*publicationobjectspec;
-	struct SelectLimit	*selectlimit;
-	SetQuantifier	 setquantifier;
-	struct GroupClause  *groupclause;
-	MergeWhenClause		*mergewhen;
-	struct KeyActions	*keyactions;
-	struct KeyAction	*keyaction;
-	JsonBehavior		*jsbehavior;
-=======
 	ObjectWithArgs *objwithargs;
 	DefElem	   *defelt;
 	SortBy	   *sortby;
@@ -355,6 +287,7 @@ static void check_expressions_in_partition_key(PartitionSpec *spec, core_yyscan_
 	PartitionSpec *partspec;
 	PartitionBoundSpec *partboundspec;
 	RoleSpec   *rolespec;
+	DistributionKeyElem *dkelem;
 	PublicationObjSpec *publicationobjectspec;
 	struct SelectLimit *selectlimit;
 	SetQuantifier setquantifier;
@@ -363,7 +296,6 @@ static void check_expressions_in_partition_key(PartitionSpec *spec, core_yyscan_
 	struct KeyActions *keyactions;
 	struct KeyAction *keyaction;
 	JsonBehavior *jsbehavior;
->>>>>>> adadae45816
 	struct
 	{
 		JsonBehavior *on_empty;
@@ -2042,15 +1974,10 @@ AlterOptRoleElem:
 			| USER role_list
 				{
 					$$ = makeDefElem("rolemembers", (Node *) $2, @1);
-<<<<<<< HEAD
 				}
 			| deny_login_role
 				{
 					$$ = makeDefElem("deny", (Node *) $1, @1);
-||||||| 2c7ea57e56c
-					$$ = makeDefElem("rolemembers", (Node *)$2, @1);
-=======
->>>>>>> adadae45816
 				}
 			| IDENT
 				{
@@ -3805,15 +3732,10 @@ alter_table_cmd:
 			| SET ACCESS METHOD name OptWith
 				{
 					AlterTableCmd *n = makeNode(AlterTableCmd);
-<<<<<<< HEAD
 					char *witham = greenplumLegacyAOoptions(n->name, &$5);
-||||||| 2c7ea57e56c
-=======
 
->>>>>>> adadae45816
 					n->subtype = AT_SetAccessMethod;
 					n->name = $4;
-<<<<<<< HEAD
 					/*
 					 * If there's any legacy AO options specified in the WITH
 					 * clause such as 'appendonly' or 'appendoptimized', it has
@@ -3837,12 +3759,7 @@ alter_table_cmd:
 										"SET ACCESS METHOD clause or the options in the WITH clause.")));
 					}
 					n->def = (Node *) $5;
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			/* ALTER TABLE <name> SET TABLESPACE <tablespacename> */
 			| SET TABLESPACE name
@@ -4833,8 +4750,7 @@ CopyStmt:	COPY opt_binary qualified_name opt_column_list
 								 errmsg("STDIN/STDOUT not allowed with PROGRAM"),
 								 parser_errposition(@5)));
 
-<<<<<<< HEAD
-					$$ = (Node *)n;
+					$$ = (Node *) n;
 					/*
 					 * GPDB_96_MERGE_FIXME: The above statement changed in
 					 * upstream commit 92e38182d7c from select_with_parens to
@@ -4844,11 +4760,6 @@ CopyStmt:	COPY opt_binary qualified_name opt_column_list
 					 * preparable_stmt_with_parens should be added as ecpg does
 					 * not fair very well with \' or \( \) chars.
 					 */
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
-					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		;
 
@@ -5056,19 +4967,13 @@ CreateStmt:	CREATE OptTemp TABLE qualified_name '(' OptTableElementList ')'
 					n->oncommit = $12;
 					n->tablespacename = $13;
 					n->if_not_exists = false;
-<<<<<<< HEAD
 					n->gp_style_alter_part = false;
 					n->distributedBy = (DistributedBy *) $14;
 					n->relKind = RELKIND_RELATION;
 
 					n->accessMethod = greenplumLegacyAOoptions(n->accessMethod, &n->options);
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		| CREATE OptTemp TABLE IF_P NOT EXISTS qualified_name '('
 			OptTableElementList ')' OptInherit OptFirstPartitionSpec table_access_method_clause
@@ -5094,19 +4999,13 @@ CreateStmt:	CREATE OptTemp TABLE qualified_name '(' OptTableElementList ')'
 					n->oncommit = $15;
 					n->tablespacename = $16;
 					n->if_not_exists = true;
-<<<<<<< HEAD
 					n->gp_style_alter_part = false;
 					n->distributedBy = (DistributedBy *) $17;
 					n->relKind = RELKIND_RELATION;
 
 					n->accessMethod = greenplumLegacyAOoptions(n->accessMethod, &n->options);
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		| CREATE OptTemp TABLE qualified_name OF any_name
 			OptTypedTableElementList OptFirstPartitionSpec table_access_method_clause
@@ -5133,19 +5032,13 @@ CreateStmt:	CREATE OptTemp TABLE qualified_name '(' OptTableElementList ')'
 					n->oncommit = $11;
 					n->tablespacename = $12;
 					n->if_not_exists = false;
-<<<<<<< HEAD
 					n->gp_style_alter_part = false;
 					n->distributedBy = (DistributedBy *) $13;
 					n->relKind = RELKIND_RELATION;
 
 					n->accessMethod = greenplumLegacyAOoptions(n->accessMethod, &n->options);
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		| CREATE OptTemp TABLE IF_P NOT EXISTS qualified_name OF any_name
 			OptTypedTableElementList OptFirstPartitionSpec table_access_method_clause
@@ -5172,19 +5065,13 @@ CreateStmt:	CREATE OptTemp TABLE qualified_name '(' OptTableElementList ')'
 					n->oncommit = $14;
 					n->tablespacename = $15;
 					n->if_not_exists = true;
-<<<<<<< HEAD
 					n->gp_style_alter_part = false;
 					n->distributedBy = (DistributedBy *) $16;
 					n->relKind = RELKIND_RELATION;
 
 					n->accessMethod = greenplumLegacyAOoptions(n->accessMethod, &n->options);
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		| CREATE OptTemp TABLE qualified_name PARTITION OF qualified_name
 			OptTypedTableElementList PartitionBoundSpec OptFirstPartitionSpec
@@ -5211,19 +5098,13 @@ CreateStmt:	CREATE OptTemp TABLE qualified_name '(' OptTableElementList ')'
 					n->oncommit = $13;
 					n->tablespacename = $14;
 					n->if_not_exists = false;
-<<<<<<< HEAD
 					n->gp_style_alter_part = false;
 					n->distributedBy = NULL;
 					n->relKind = RELKIND_RELATION;
 
 					n->accessMethod = greenplumLegacyAOoptions(n->accessMethod, &n->options);
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		| CREATE OptTemp TABLE IF_P NOT EXISTS qualified_name PARTITION OF
 			qualified_name OptTypedTableElementList PartitionBoundSpec OptFirstPartitionSpec
@@ -5250,19 +5131,13 @@ CreateStmt:	CREATE OptTemp TABLE qualified_name '(' OptTableElementList ')'
 					n->oncommit = $16;
 					n->tablespacename = $17;
 					n->if_not_exists = true;
-<<<<<<< HEAD
 					n->gp_style_alter_part = false;
 					n->distributedBy = NULL;
 					n->relKind = RELKIND_RELATION;
 
 					n->accessMethod = greenplumLegacyAOoptions(n->accessMethod, &n->options);
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		;
 
@@ -6840,13 +6715,9 @@ CreateAsStmt:
 				{
 					CreateTableAsStmt *ctas = makeNode(CreateTableAsStmt);
 
-<<<<<<< HEAD
 					/* reset the hack set in OptFirstPartitionSpec */
 					pg_yyget_extra(yyscanner)->tail_partition_magic = false;
 
-||||||| 2c7ea57e56c
-=======
->>>>>>> adadae45816
 					ctas->query = $6;
 					ctas->into = $4;
 					ctas->objtype = OBJECT_TABLE;
@@ -8793,22 +8664,10 @@ DefineStmt:
 					n->kind = OBJECT_AGGREGATE;
 					n->oldstyle = false;
 					n->replace = $2;
-<<<<<<< HEAD
 					n->defnames = $5;
 					n->args = $6;
 					n->definition = $7;
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					n->defnames = $4;
-					n->args = $5;
-					n->definition = $6;
-					$$ = (Node *)n;
-=======
-					n->defnames = $4;
-					n->args = $5;
-					n->definition = $6;
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| CREATE opt_or_replace opt_ordered AGGREGATE func_name old_aggr_definition
 				{
@@ -8820,16 +8679,8 @@ DefineStmt:
 					n->replace = $2;
 					n->defnames = $5;
 					n->args = NIL;
-<<<<<<< HEAD
 					n->definition = $6;
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					n->definition = $5;
-					$$ = (Node *)n;
-=======
-					n->definition = $5;
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| CREATE OPERATOR any_operator definition
 				{
@@ -9017,30 +8868,14 @@ def_elem:	ColLabel '=' def_arg
 		;
 
 /* Note: any simple identifier will be returned as a type name! */
-<<<<<<< HEAD
-def_arg:	func_type						{ $$ = (Node *)$1; }
-			/* MPP-6685: allow unquoted ROW keyword as "orientation" option */
-			| ROW							{ $$ = (Node *)makeString(pstrdup("row")); }
-			| reserved_keyword				{ $$ = (Node *)makeString(pstrdup($1)); }
-			| qual_all_Op					{ $$ = (Node *)$1; }
-			| NumericOnly					{ $$ = (Node *)$1; }
-			| Sconst						{ $$ = (Node *)makeString($1); }
-			| NONE							{ $$ = (Node *)makeString(pstrdup($1)); }
-||||||| 2c7ea57e56c
-def_arg:	func_type						{ $$ = (Node *)$1; }
-			| reserved_keyword				{ $$ = (Node *)makeString(pstrdup($1)); }
-			| qual_all_Op					{ $$ = (Node *)$1; }
-			| NumericOnly					{ $$ = (Node *)$1; }
-			| Sconst						{ $$ = (Node *)makeString($1); }
-			| NONE							{ $$ = (Node *)makeString(pstrdup($1)); }
-=======
 def_arg:	func_type						{ $$ = (Node *) $1; }
+			/* MPP-6685: allow unquoted ROW keyword as "orientation" option */
+			| ROW							{ $$ = (Node *) makeString(pstrdup("row")); }
 			| reserved_keyword				{ $$ = (Node *) makeString(pstrdup($1)); }
 			| qual_all_Op					{ $$ = (Node *) $1; }
 			| NumericOnly					{ $$ = (Node *) $1; }
 			| Sconst						{ $$ = (Node *) makeString($1); }
 			| NONE							{ $$ = (Node *) makeString(pstrdup($1)); }
->>>>>>> adadae45816
 		;
 
 old_aggr_definition: '(' old_aggr_list ')'			{ $$ = $2; }
@@ -10693,19 +10528,13 @@ IndexStmt:	CREATE opt_unique INDEX opt_concurrently opt_index_name
 					n->transformed = false;
 					n->if_not_exists = false;
 					n->reset_default_tblspc = false;
-<<<<<<< HEAD
 
 					if (n->concurrent)
 						ereport(ERROR,
 								(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 								 errmsg("CREATE INDEX CONCURRENTLY is not supported")));
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| CREATE opt_unique INDEX opt_concurrently IF_P NOT EXISTS name
 			ON relation_expr access_method_clause '(' index_params ')'
@@ -10737,19 +10566,13 @@ IndexStmt:	CREATE opt_unique INDEX opt_concurrently opt_index_name
 					n->transformed = false;
 					n->if_not_exists = true;
 					n->reset_default_tblspc = false;
-<<<<<<< HEAD
 
 					if (n->concurrent)
 						ereport(ERROR,
 								(errcode(ERRCODE_FEATURE_NOT_SUPPORTED),
 								 errmsg("CREATE INDEX CONCURRENTLY is not supported")));
 
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		;
 
@@ -10879,14 +10702,8 @@ CreateFunctionStmt:
 					n->returnType = $7;
 					n->options = $8;
 					n->sql_body = $9;
-<<<<<<< HEAD
 					n->options = list_concat(n->options, $10);
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| CREATE opt_or_replace FUNCTION func_name func_args_with_defaults
 			  RETURNS TABLE '(' table_func_column_list ')' opt_createfunc_opt_list opt_routine_body
@@ -10902,14 +10719,8 @@ CreateFunctionStmt:
 					n->returnType->location = @7;
 					n->options = $11;
 					n->sql_body = $12;
-<<<<<<< HEAD
 					n->options = list_concat(n->options, $13);
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| CREATE opt_or_replace FUNCTION func_name func_args_with_defaults
 			  opt_createfunc_opt_list opt_routine_body
@@ -10924,14 +10735,8 @@ CreateFunctionStmt:
 					n->returnType = NULL;
 					n->options = $6;
 					n->sql_body = $7;
-<<<<<<< HEAD
 					n->options = list_concat(n->options, $8);
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| CREATE opt_or_replace PROCEDURE func_name func_args_with_defaults
 			  opt_createfunc_opt_list opt_routine_body
@@ -14688,14 +14493,8 @@ ExplainStmt:
 		| EXPLAIN analyze_keyword opt_verbose opt_dxl ExplainableStmt
 				{
 					ExplainStmt *n = makeNode(ExplainStmt);
-<<<<<<< HEAD
-					n->query = $5;
-||||||| 2c7ea57e56c
-					n->query = $4;
-=======
 
-					n->query = $4;
->>>>>>> adadae45816
+					n->query = $5;
 					n->options = list_make1(makeDefElem("analyze", NULL, @2));
 					if ($3)
 						n->options = lappend(n->options,
@@ -14708,14 +14507,8 @@ ExplainStmt:
 		| EXPLAIN VERBOSE opt_dxl ExplainableStmt
 				{
 					ExplainStmt *n = makeNode(ExplainStmt);
-<<<<<<< HEAD
-					n->query = $4;
-||||||| 2c7ea57e56c
-					n->query = $3;
-=======
 
-					n->query = $3;
->>>>>>> adadae45816
+					n->query = $4;
 					n->options = list_make1(makeDefElem("verbose", NULL, @2));
 					if ($3)
 						n->options = lappend(n->options,
@@ -15100,7 +14893,6 @@ LockStmt:	LOCK_P opt_table relation_expr_list opt_lock opt_nowait opt_coordinato
 					n->relations = $3;
 					n->mode = $4;
 					n->nowait = $5;
-<<<<<<< HEAD
 					if ($6 != NULL)
 						n->coordinatoronly = true;
 					else
@@ -15113,12 +14905,7 @@ LockStmt:	LOCK_P opt_table relation_expr_list opt_lock opt_nowait opt_coordinato
 							 	errhint("Only ACCESS SHARE mode is supported for %s.", $6),
 								parser_errposition(@4)));
 					}
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 		;
 
@@ -18283,16 +18070,10 @@ func_application: func_name '(' ')'
 					 * "must be an aggregate", but there's no provision
 					 * for that in FuncCall at the moment.
 					 */
-<<<<<<< HEAD
 					n->func_variadic = false;
 					n->location = @1;
 					n->over = NULL;
-					$$ = (Node *)n;
-||||||| 2c7ea57e56c
-					$$ = (Node *)n;
-=======
 					$$ = (Node *) n;
->>>>>>> adadae45816
 				}
 			| func_name '(' DISTINCT func_arg_list opt_sort_clause ')'
 				{
