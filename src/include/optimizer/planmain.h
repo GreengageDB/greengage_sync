@@ -20,16 +20,8 @@
 #include "nodes/plannodes.h"
 
 /* GUC parameters */
-<<<<<<< HEAD
 #define DEFAULT_CURSOR_TUPLE_FRACTION 1.0 /* assume all rows will be fetched */
-extern double cursor_tuple_fraction;
-||||||| 2c7ea57e56c
-#define DEFAULT_CURSOR_TUPLE_FRACTION 0.1
-extern double cursor_tuple_fraction;
-=======
-#define DEFAULT_CURSOR_TUPLE_FRACTION 0.1
 extern PGDLLIMPORT double cursor_tuple_fraction;
->>>>>>> adadae45816
 
 /* query_planner callback to compute query_pathkeys */
 typedef void (*query_pathkeys_callback) (PlannerInfo *root, void *extra);
