@@ -408,6 +408,16 @@ plan_tree_walker(Node *node,
 				return true;
 			if (walker(((WindowAgg *) node)->endOffset, context))
 				return true;
+
+			/*
+			 * GGDB: a run condition can hold a Param, for example the output
+			 * of an InitPlan.  A walker that does not see it concludes that
+			 * the InitPlan is unused; see remove_unused_initplans().
+			 */
+			if (walker((Node *) ((WindowAgg *) node)->runCondition, context))
+				return true;
+			if (walker((Node *) ((WindowAgg *) node)->runConditionOrig, context))
+				return true;
 			break;
 
 		case T_Unique:
