@@ -136,7 +136,7 @@ check-tests: | temp-install
 check-tests installcheck installcheck-parallel installcheck-tests: CHECKPREP_TOP=src/test/regress
 check-tests installcheck installcheck-parallel installcheck-tests: submake-generated-headers
 	$(MAKE) -C src/test/regress $@
-
+# Greengage: "make check" runs the regression tests against a running cluster.
 check:
 	if [ ! -f $(prefix)/greenplum_path.sh ]; then \
 		$(MAKE) -C $(top_builddir) install; \
@@ -150,9 +150,13 @@ check:
 	  fi; \
 	  . $(prefix)/greenplum_path.sh && . $(top_builddir)/gpAux/gpdemo/gpdemo-env.sh && $(MAKE) -C $(top_builddir) installcheck; \
 	fi
+# Greengage directories.  The two upstream lists below stay as upstream
+# has them, so that upstream's changes to them merge without a conflict.
+$(call recurse,check-world,gpcontrib,check)
+$(call recurse,checkprep,  gpcontrib)
 
-$(call recurse,check-world,src/test src/pl src/interfaces/ecpg contrib src/bin gpcontrib,check)
-$(call recurse,checkprep,  src/test src/pl src/interfaces/ecpg contrib src/bin gpcontrib)
+$(call recurse,check-world,src/test src/pl src/interfaces contrib src/bin,check)
+$(call recurse,checkprep,  src/test src/pl src/interfaces contrib src/bin)
 
 # This is a top-level target that runs "all" regression test suites against
 # a running server. This is what the CI pipeline runs.
@@ -164,6 +168,8 @@ $(call recurse,checkprep,  src/test src/pl src/interfaces/ecpg contrib src/bin g
 # probably pull anything order-dependent out of recurse() and back into the
 # recipe body).
 ICW_TARGETS  = src/test src/pl src/interfaces/gppc
+# libpq's TAP tests: upstream runs them from installcheck-world (2cc96f23391).
+ICW_TARGETS += src/interfaces/libpq
 ICW_TARGETS += contrib/auto_explain contrib/citext contrib/btree_gin
 ICW_TARGETS += contrib/file_fdw contrib/formatter_fixedwidth
 ICW_TARGETS += contrib/extprotocol contrib/dblink contrib/pg_trgm
