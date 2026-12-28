@@ -168,6 +168,8 @@ $(call recurse,checkprep,  src/test src/pl src/interfaces contrib src/bin)
 # probably pull anything order-dependent out of recurse() and back into the
 # recipe body).
 ICW_TARGETS  = src/test src/pl src/interfaces/gppc
+# libpq's TAP tests: upstream runs them from installcheck-world (2cc96f23391).
+ICW_TARGETS += src/interfaces/libpq
 ICW_TARGETS += contrib/auto_explain contrib/citext contrib/btree_gin
 ICW_TARGETS += contrib/file_fdw contrib/formatter_fixedwidth
 ICW_TARGETS += contrib/extprotocol contrib/dblink contrib/pg_trgm
