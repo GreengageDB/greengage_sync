@@ -1576,7 +1576,7 @@ cost_subqueryscan(SubqueryScanPath *path, PlannerInfo *root,
 														   0,
 														   JOIN_INNER,
 														   NULL,
-														   false /* no damping */ ));
+														   gp_selectivity_damping_for_scans));
 
 	/*
 	 * Cost of path is cost of evaluating the subplan, plus cost of evaluating
