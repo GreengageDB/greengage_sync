@@ -28,6 +28,7 @@
 #include "lib/ilist.h"
 #include "postmaster/postmaster.h"
 #include "storage/bufmgr.h"
+#include "storage/fd.h"
 #include "storage/ipc.h"
 #include "storage/md.h"
 #include "storage/smgr.h"
@@ -812,5 +813,14 @@ bool
 ProcessBarrierSmgrRelease(void)
 {
 	smgrreleaseall();
+
+	/*
+	 * GPDB: append-optimized segment files are opened with PathNameOpenFile()
+	 * and smgr does not know them, so smgrreleaseall() does not close them.
+	 * Close the other descriptors too.  Their VFD handles stay valid and
+	 * reopen on the next use.
+	 */
+	closeAllVfds();
+
 	return true;
 }
