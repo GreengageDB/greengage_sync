@@ -688,6 +688,94 @@ select * from cte;
 (3 rows)
 
 reset optimizer_trace_fallback;
+--
+-- A window frame offset may depend on the current row in Greengage.  Then
+-- count(*) over the frame is not monotonic, and a filter on it must not
+-- become a WindowAgg run condition.
+--
+create table t_runcond (id int, off int) distributed by (id);
+insert into t_runcond values (1, 2), (2, 0), (3, 0), (4, 0), (5, 4);
+analyze t_runcond;
+explain (costs off)
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and off following) c
+   from t_runcond) s
+where c <= 2;
+                      QUERY PLAN                      
+------------------------------------------------------
+ Subquery Scan on s
+   Filter: (s.c <= 2)
+   ->  WindowAgg
+         Order By: t_runcond.id
+         ->  Gather Motion 3:1  (slice1; segments: 3)
+               Merge Key: t_runcond.id
+               ->  Sort
+                     Sort Key: t_runcond.id
+                     ->  Seq Scan on t_runcond
+ Optimizer: Postgres query optimizer
+(10 rows)
+
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and off following) c
+   from t_runcond) s
+where c <= 2;
+ id | c 
+----+---
+  2 | 2
+(1 row)
+
+select id, c from
+  (select id, count(*) over (order by id rows between off preceding and unbounded following) c
+   from t_runcond) s
+where c >= 3;
+ id | c 
+----+---
+  1 | 5
+  2 | 4
+  3 | 3
+  5 | 5
+(4 rows)
+
+-- A constant offset keeps the run condition.
+explain (costs off)
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and 1 following) c
+   from t_runcond) s
+where c <= 3;
+                   QUERY PLAN                   
+------------------------------------------------
+ WindowAgg
+   Order By: t_runcond.id
+   Run Condition: (count(*) OVER (?) <= 3)
+   ->  Gather Motion 3:1  (slice1; segments: 3)
+         Merge Key: t_runcond.id
+         ->  Sort
+               Sort Key: t_runcond.id
+               ->  Seq Scan on t_runcond
+ Optimizer: Postgres query optimizer
+(9 rows)
+
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and 1 following) c
+   from t_runcond) s
+where c <= 3;
+ id | c 
+----+---
+  1 | 2
+  2 | 3
+(2 rows)
+
+-- A run condition may hold the output of an InitPlan.  The InitPlan must
+-- stay in the plan.
+select id, rn from
+  (select id, row_number() over (order by id) rn from t_runcond) s
+where rn <= (select count(*) from t_runcond where off > 0);
+ id | rn 
+----+----
+  1 |  1
+  2 |  2
+(2 rows)
+
 -- CLEANUP
 -- start_ignore
 drop schema bfv_olap cascade;
