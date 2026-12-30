@@ -4193,7 +4193,8 @@ ExecModifyTable(PlanState *pstate)
 							   !resultRelInfo->ri_projectNewNeedsOld);
 						oldSlot = ExecStoreUpdateOldTuple(resultRelInfo, oldtuple,
 														  wholerow, tupleid);
-						slot = ExecGetUpdateNewTuple(resultRelInfo, planSlot,
+						slot = ExecGetUpdateNewTuple(resultRelInfo,
+													 context.planSlot,
 													 oldSlot);
 					}
 
@@ -4236,47 +4237,9 @@ ExecModifyTable(PlanState *pstate)
 				 * Make the new tuple by combining plan's output tuple with
 				 * the old tuple being updated.
 				 */
-<<<<<<< HEAD
 				oldSlot = ExecStoreUpdateOldTuple(resultRelInfo, oldtuple,
 												  wholerow, tupleid);
-				slot = internalGetUpdateNewTuple(resultRelInfo, planSlot,
-||||||| 2c7ea57e56c
-				oldSlot = resultRelInfo->ri_oldTupleSlot;
-				if (oldtuple != NULL)
-				{
-					/* Use the wholerow junk attr as the old tuple. */
-					ExecForceStoreHeapTuple(oldtuple, oldSlot, false);
-				}
-				else
-				{
-					/* Fetch the most recent version of old tuple. */
-					Relation	relation = resultRelInfo->ri_RelationDesc;
-
-					if (!table_tuple_fetch_row_version(relation, tupleid,
-													   SnapshotAny,
-													   oldSlot))
-						elog(ERROR, "failed to fetch tuple being updated");
-				}
-				slot = internalGetUpdateNewTuple(resultRelInfo, planSlot,
-=======
-				oldSlot = resultRelInfo->ri_oldTupleSlot;
-				if (oldtuple != NULL)
-				{
-					/* Use the wholerow junk attr as the old tuple. */
-					ExecForceStoreHeapTuple(oldtuple, oldSlot, false);
-				}
-				else
-				{
-					/* Fetch the most recent version of old tuple. */
-					Relation	relation = resultRelInfo->ri_RelationDesc;
-
-					if (!table_tuple_fetch_row_version(relation, tupleid,
-													   SnapshotAny,
-													   oldSlot))
-						elog(ERROR, "failed to fetch tuple being updated");
-				}
 				slot = internalGetUpdateNewTuple(resultRelInfo, context.planSlot,
->>>>>>> adadae45816
 												 oldSlot, NULL);
 				context.GetUpdateNewTuple = internalGetUpdateNewTuple;
 				context.relaction = NULL;
