@@ -254,10 +254,10 @@ SELECT * FROM pg_stat_last_operation_testview_schema WHERE nspname LIKE 'mdt_%';
  CREATE        | SCHEMA     | mdt_test
 (1 row)
 
--- CREATE INDEX, REINDEX, CLUSTER, VACUUM FULL and REFRESH MATERIALIZED VIEW
--- switch to the userid of the table owner before they run index functions
--- (CVE-2022-1552).  pg_stat_last_operation records the user who issued the
--- command.
+-- CREATE INDEX, REINDEX, CLUSTER, VACUUM FULL, ALTER TABLE with a rewrite and
+-- REFRESH MATERIALIZED VIEW switch to the userid of the table owner before they
+-- run index functions (CVE-2022-1552).  pg_stat_last_operation records the user
+-- who issued the command.
 CREATE ROLE mdt_index_owner NOLOGIN;
 CREATE TABLE mdt_indexed (a int, b text) DISTRIBUTED BY (a);
 INSERT INTO mdt_indexed SELECT g, 'x' || g FROM generate_series(1, 20) g;
@@ -268,85 +268,152 @@ SELECT c.relname AS objname, lo.staactionname AS actionname, lo.stasubtype AS su
        lo.stausename = 'mdt_index_owner' AS by_owner
 FROM pg_stat_last_operation lo
      JOIN pg_class c ON c.oid = lo.objid
-WHERE c.relname IN ('mdt_indexed_i', 'mdt_mv_u');
+WHERE c.relname IN ('mdt_indexed_i', 'mdt_indexed_pk', 'mdt_indexed_c', 'mdt_indexed_v',
+                    'mdt_indexed_a', 'mdt_mv_u');
 CREATE VIEW pg_stat_last_operation_testview_segments AS
-SELECT s.gp_segment_id AS seg, c.relname AS objname,
+SELECT c.relname AS objname,
        s.staactionname AS actionname, s.stasubtype AS subtype,
        s.stausename = current_user AS by_invoker,
        s.stausename = 'mdt_index_owner' AS by_owner
 FROM gp_dist_random('pg_stat_last_operation') s
      JOIN pg_class c ON c.oid = s.objid
-WHERE c.relname IN ('mdt_indexed_i', 'mdt_mv_u');
+WHERE c.relname IN ('mdt_indexed_i', 'mdt_indexed_pk', 'mdt_indexed_c', 'mdt_indexed_v',
+                    'mdt_indexed_a', 'mdt_mv_u');
+-- on_all_segments is true when each primary segment has one entry with the
+-- same user.
+CREATE VIEW pg_stat_last_operation_testview_segments_all AS
+SELECT objname, actionname, subtype, by_invoker, by_owner,
+       count(*) = (SELECT count(*) FROM gp_segment_configuration
+                   WHERE role = 'p' AND content >= 0) AS on_all_segments
+FROM pg_stat_last_operation_testview_segments
+GROUP BY 1, 2, 3, 4, 5;
 -- CREATE INDEX and PRIMARY KEY
 CREATE INDEX mdt_indexed_i ON mdt_indexed(a);
 ALTER TABLE mdt_indexed ADD CONSTRAINT mdt_indexed_pk PRIMARY KEY (a);
 SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
-    objname    | actionname | subtype | by_invoker | by_owner 
----------------+------------+---------+------------+----------
- mdt_indexed_i | CREATE     | INDEX   | t          | f
-(1 row)
+    objname     | actionname | subtype | by_invoker | by_owner 
+----------------+------------+---------+------------+----------
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f
+(2 rows)
 
-SELECT objname, actionname, subtype,
-       string_agg(seg::text || ':' || by_invoker::text || ':' || by_owner::text, ' ' ORDER BY seg) AS segments
-FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
-    objname    | actionname | subtype |                segments                
----------------+------------+---------+----------------------------------------
- mdt_indexed_i | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
-(1 row)
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner | on_all_segments 
+----------------+------------+---------+------------+----------+-----------------
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f        | t
+(2 rows)
 
 -- REINDEX
 REINDEX TABLE mdt_indexed;
 SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
-    objname    | actionname | subtype | by_invoker | by_owner 
----------------+------------+---------+------------+----------
- mdt_indexed_i | CREATE     | INDEX   | t          | f
- mdt_indexed_i | VACUUM     | REINDEX | t          | f
-(2 rows)
+    objname     | actionname | subtype | by_invoker | by_owner 
+----------------+------------+---------+------------+----------
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f
+(4 rows)
 
-SELECT objname, actionname, subtype,
-       string_agg(seg::text || ':' || by_invoker::text || ':' || by_owner::text, ' ' ORDER BY seg) AS segments
-FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
-    objname    | actionname | subtype |                segments                
----------------+------------+---------+----------------------------------------
- mdt_indexed_i | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
- mdt_indexed_i | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
-(2 rows)
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner | on_all_segments 
+----------------+------------+---------+------------+----------+-----------------
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f        | t
+(4 rows)
 
--- CLUSTER
+-- CLUSTER.  The index mdt_indexed_c is new, so its VACUUM/REINDEX entry comes
+-- from this CLUSTER.
+CREATE INDEX mdt_indexed_c ON mdt_indexed(b);
 CLUSTER mdt_indexed USING mdt_indexed_i;
 SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
-    objname    | actionname | subtype | by_invoker | by_owner 
----------------+------------+---------+------------+----------
- mdt_indexed_i | CREATE     | INDEX   | t          | f
- mdt_indexed_i | VACUUM     | REINDEX | t          | f
-(2 rows)
+    objname     | actionname | subtype | by_invoker | by_owner 
+----------------+------------+---------+------------+----------
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f
+(6 rows)
 
-SELECT objname, actionname, subtype,
-       string_agg(seg::text || ':' || by_invoker::text || ':' || by_owner::text, ' ' ORDER BY seg) AS segments
-FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
-    objname    | actionname | subtype |                segments                
----------------+------------+---------+----------------------------------------
- mdt_indexed_i | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
- mdt_indexed_i | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
-(2 rows)
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner | on_all_segments 
+----------------+------------+---------+------------+----------+-----------------
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f        | t
+(6 rows)
 
--- VACUUM FULL
+-- VACUUM FULL.  The index mdt_indexed_v is new, so its VACUUM/REINDEX entry
+-- comes from this VACUUM FULL.
+CREATE INDEX mdt_indexed_v ON mdt_indexed(b);
 VACUUM FULL mdt_indexed;
 SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
-    objname    | actionname | subtype | by_invoker | by_owner 
----------------+------------+---------+------------+----------
- mdt_indexed_i | CREATE     | INDEX   | t          | f
- mdt_indexed_i | VACUUM     | REINDEX | t          | f
-(2 rows)
+    objname     | actionname | subtype | by_invoker | by_owner 
+----------------+------------+---------+------------+----------
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f
+ mdt_indexed_v  | CREATE     | INDEX   | t          | f
+ mdt_indexed_v  | VACUUM     | REINDEX | t          | f
+(8 rows)
 
-SELECT objname, actionname, subtype,
-       string_agg(seg::text || ':' || by_invoker::text || ':' || by_owner::text, ' ' ORDER BY seg) AS segments
-FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
-    objname    | actionname | subtype |                segments                
----------------+------------+---------+----------------------------------------
- mdt_indexed_i | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
- mdt_indexed_i | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
-(2 rows)
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner | on_all_segments 
+----------------+------------+---------+------------+----------+-----------------
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_v  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_v  | VACUUM     | REINDEX | t          | f        | t
+(8 rows)
+
+-- ALTER TABLE with a rewrite.  The command does not switch the userid.  The
+-- index mdt_indexed_a is new, so its VACUUM/REINDEX entry comes from this
+-- ALTER TABLE.
+CREATE INDEX mdt_indexed_a ON mdt_indexed(b);
+ALTER TABLE mdt_indexed ALTER COLUMN b TYPE varchar(100);
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner 
+----------------+------------+---------+------------+----------
+ mdt_indexed_a  | CREATE     | INDEX   | t          | f
+ mdt_indexed_a  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f
+ mdt_indexed_v  | CREATE     | INDEX   | t          | f
+ mdt_indexed_v  | VACUUM     | REINDEX | t          | f
+(10 rows)
+
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner | on_all_segments 
+----------------+------------+---------+------------+----------+-----------------
+ mdt_indexed_a  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_a  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_v  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_v  | VACUUM     | REINDEX | t          | f        | t
+(10 rows)
 
 -- REFRESH MATERIALIZED VIEW.  The plan of the data query carries the user
 -- that issued the command to the segments.
@@ -358,28 +425,43 @@ ALTER TABLE mdt_mv OWNER TO mdt_index_owner;
 GRANT USAGE ON SCHEMA mdt_test TO mdt_index_owner;
 REFRESH MATERIALIZED VIEW mdt_mv;
 SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
-    objname    | actionname | subtype | by_invoker | by_owner 
----------------+------------+---------+------------+----------
- mdt_indexed_i | CREATE     | INDEX   | t          | f
- mdt_indexed_i | VACUUM     | REINDEX | t          | f
- mdt_mv_u      | ALTER      | OWNER   | t          | f
- mdt_mv_u      | CREATE     | INDEX   | t          | f
- mdt_mv_u      | VACUUM     | REINDEX | t          | f
-(5 rows)
+    objname     | actionname | subtype | by_invoker | by_owner 
+----------------+------------+---------+------------+----------
+ mdt_indexed_a  | CREATE     | INDEX   | t          | f
+ mdt_indexed_a  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f
+ mdt_indexed_v  | CREATE     | INDEX   | t          | f
+ mdt_indexed_v  | VACUUM     | REINDEX | t          | f
+ mdt_mv_u       | ALTER      | OWNER   | t          | f
+ mdt_mv_u       | CREATE     | INDEX   | t          | f
+ mdt_mv_u       | VACUUM     | REINDEX | t          | f
+(13 rows)
 
-SELECT objname, actionname, subtype,
-       string_agg(seg::text || ':' || by_invoker::text || ':' || by_owner::text, ' ' ORDER BY seg) AS segments
-FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
-    objname    | actionname | subtype |                segments                
----------------+------------+---------+----------------------------------------
- mdt_indexed_i | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
- mdt_indexed_i | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
- mdt_mv_u      | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
- mdt_mv_u      | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
-(4 rows)
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+    objname     | actionname | subtype | by_invoker | by_owner | on_all_segments 
+----------------+------------+---------+------------+----------+-----------------
+ mdt_indexed_a  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_a  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_c  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_c  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_i  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_i  | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_pk | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_pk | VACUUM     | REINDEX | t          | f        | t
+ mdt_indexed_v  | CREATE     | INDEX   | t          | f        | t
+ mdt_indexed_v  | VACUUM     | REINDEX | t          | f        | t
+ mdt_mv_u       | CREATE     | INDEX   | t          | f        | t
+ mdt_mv_u       | VACUUM     | REINDEX | t          | f        | t
+(12 rows)
 
 DROP MATERIALIZED VIEW mdt_mv;
 DROP TABLE mdt_indexed;
+DROP VIEW pg_stat_last_operation_testview_segments_all;
 DROP VIEW pg_stat_last_operation_testview_segments;
 DROP VIEW pg_stat_last_operation_testview_user;
 REVOKE USAGE ON SCHEMA mdt_test FROM mdt_index_owner;
