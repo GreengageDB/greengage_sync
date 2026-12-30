@@ -270,11 +270,15 @@ CreateDatabaseUsingWalLog(Oid src_dboid, Oid dst_dboid,
 		UnlockRelationId(&dstrelid, AccessShareLock);
 	}
 
+<<<<<<< HEAD
 	SIMPLE_FAULT_INJECTOR("create_db_after_wal_log");
 
 	list_free(registered_tsids);
+||||||| 2c7ea57e56c
+=======
 	pfree(srcpath);
 	pfree(dstpath);
+>>>>>>> adadae45816
 	list_free_deep(rnodelist);
 }
 
@@ -2327,6 +2331,7 @@ movedb(const char *dbname, const char *tblspcname)
 		MoveDbSessionLockRelease();
 	}
 
+<<<<<<< HEAD
 	/*
 	 * register the db_id with pending deletes list to schedule removing database
 	 * directory on transaction commit.
@@ -2334,9 +2339,18 @@ movedb(const char *dbname, const char *tblspcname)
 	ScheduleDbDirDelete(db_id, src_tblspcoid, true);
 
 	SIMPLE_FAULT_INJECTOR("inside_move_db_transaction");
+||||||| 2c7ea57e56c
+	/* Now it's safe to release the database lock */
+	UnlockSharedObjectForSession(DatabaseRelationId, db_id, 0,
+								 AccessExclusiveLock);
+=======
+	/* Now it's safe to release the database lock */
+	UnlockSharedObjectForSession(DatabaseRelationId, db_id, 0,
+								 AccessExclusiveLock);
 
 	pfree(src_dbpath);
 	pfree(dst_dbpath);
+>>>>>>> adadae45816
 }
 
 /*
