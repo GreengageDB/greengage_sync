@@ -13,11 +13,9 @@
 char  *nls_date_format = NULL;
 char  *orafce_timezone = NULL;
 
-#if PG_VERSION_NUM >= 150000
-
 /*
- * PG15 only allows shared memory to be requested from a shmem_request_hook,
- * which the postmaster calls once all the preloaded libraries are loaded.
+ * Shared memory may only be requested from a shmem_request_hook, which the
+ * postmaster calls once all the preloaded libraries are loaded.
  */
 static shmem_request_hook_type prev_shmem_request_hook = NULL;
 
@@ -30,8 +28,6 @@ orafce_shmem_request(void)
 	RequestAddinShmemSpace(SHMEMMSGSZ);
 }
 
-#endif
-
 void
 _PG_init(void)
 {
@@ -42,16 +38,8 @@ _PG_init(void)
 
 #endif
 
-#if PG_VERSION_NUM >= 150000
-
 	prev_shmem_request_hook = shmem_request_hook;
 	shmem_request_hook = orafce_shmem_request;
-
-#else
-
-	RequestAddinShmemSpace(SHMEMMSGSZ);
-
-#endif
 
 	/* Define custom GUC variables. */
 	DefineCustomStringVariable("orafce.nls_date_format",
