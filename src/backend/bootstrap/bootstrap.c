@@ -332,6 +332,12 @@ BootstrapModeMain(int argc, char *argv[], bool check_only)
 
 	InitializeMaxBackends();
 
+	/*
+	 * GGDB: no library is preloaded here, but Greengage's own structures make
+	 * their shared memory requests in process_shmem_requests().
+	 */
+	process_shmem_requests();
+
 	CreateSharedMemoryAndSemaphores();
 
 	/*
