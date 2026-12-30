@@ -38,6 +38,7 @@ typedef struct ReindexParams
 	bits32		options;		/* bitmask of REINDEXOPT_* */
 	Oid			tablespaceOid;	/* New tablespace to move indexes to.
 								 * InvalidOid to do nothing. */
+
 	/*
 	 * GGDB: the userid that reindex_index() records in pg_stat_last_operation.
 	 * InvalidOid: the userid that is current when reindex_index() starts.

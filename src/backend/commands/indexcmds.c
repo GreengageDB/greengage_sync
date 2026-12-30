@@ -1449,12 +1449,12 @@ DefineIndex(Oid relationId,
 		 * MPP-7575: track index creation.  MPP-7576: don't track internal
 		 * namespace tables.
 		 *
-		 * GGDB: this ran in index_create() with GetUserId().  a117ceb switched
-		 * DefineIndex() to the table owner before it calls index_create(), so
-		 * pg_stat_last_operation got the owner.  It records who ran the
-		 * command: use the userid that DefineIndex() started with, the way
-		 * reindex_index() does.  Every caller of index_create() that reaches
-		 * the tracking comes through here.
+		 * GGDB: this ran in index_create() with GetUserId().  a117cebd638
+		 * switched DefineIndex() to the table owner before it calls
+		 * index_create(), so pg_stat_last_operation got the owner.  It records
+		 * who ran the command: use the userid that DefineIndex() started with,
+		 * the way reindex_index() does.  Every caller of index_create() that
+		 * reaches the tracking comes through here.
 		 */
 		switch (namespaceId)
 		{
