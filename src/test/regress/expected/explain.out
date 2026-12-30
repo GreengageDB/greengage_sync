@@ -104,162 +104,6 @@ select explain_filter('explain (analyze, buffers, format text) select * from int
  Execution Time: N.N ms
 (8 rows)
 
-<<<<<<< HEAD
-select explain_filter('explain (analyze, buffers, format json) select * from int8_tbl i8');
-                explain_filter                
-----------------------------------------------
- [                                           +
-   {                                         +
-     "Plan": {                               +
-       "Node Type": "Gather Motion",         +
-       "Senders": N,                         +
-       "Receivers": N,                       +
-       "Slice": N,                           +
-       "Segments": N,                        +
-       "Gang Type": "primary reader",        +
-       "Parallel Aware": false,              +
-       "Async Capable": false,               +
-       "Startup Cost": N.N,                  +
-       "Total Cost": N.N,                    +
-       "Plan Rows": N,                       +
-       "Plan Width": N,                      +
-       "Actual Startup Time": N.N,           +
-       "Actual Total Time": N.N,             +
-       "Actual Rows": N,                     +
-       "Actual Loops": N,                    +
-       "Shared Hit Blocks": N,               +
-       "Shared Read Blocks": N,              +
-       "Shared Dirtied Blocks": N,           +
-       "Shared Written Blocks": N,           +
-       "Local Hit Blocks": N,                +
-       "Local Read Blocks": N,               +
-       "Local Dirtied Blocks": N,            +
-       "Local Written Blocks": N,            +
-       "Temp Read Blocks": N,                +
-       "Temp Written Blocks": N,             +
-       "Plans": [                            +
-         {                                   +
-           "Node Type": "Seq Scan",          +
-           "Parent Relationship": "Outer",   +
-           "Slice": N,                       +
-           "Segments": N,                    +
-           "Gang Type": "primary reader",    +
-           "Parallel Aware": false,          +
-           "Async Capable": false,           +
-           "Relation Name": "int8_tbl",      +
-           "Alias": "i8",                    +
-           "Startup Cost": N.N,              +
-           "Total Cost": N.N,                +
-           "Plan Rows": N,                   +
-           "Plan Width": N,                  +
-           "Actual Startup Time": N.N,       +
-           "Actual Total Time": N.N,         +
-           "Actual Rows": N,                 +
-           "Actual Loops": N,                +
-           "Shared Hit Blocks": N,           +
-           "Shared Read Blocks": N,          +
-           "Shared Dirtied Blocks": N,       +
-           "Shared Written Blocks": N,       +
-           "Local Hit Blocks": N,            +
-           "Local Read Blocks": N,           +
-           "Local Dirtied Blocks": N,        +
-           "Local Written Blocks": N,        +
-           "Temp Read Blocks": N,            +
-           "Temp Written Blocks": N          +
-         }                                   +
-       ]                                     +
-     },                                      +
-     "Optimizer": "Postgres query optimizer",+
-     "Planning": {                           +
-       "Shared Hit Blocks": N,               +
-       "Shared Read Blocks": N,              +
-       "Shared Dirtied Blocks": N,           +
-       "Shared Written Blocks": N,           +
-       "Local Hit Blocks": N,                +
-       "Local Read Blocks": N,               +
-       "Local Dirtied Blocks": N,            +
-       "Local Written Blocks": N,            +
-       "Temp Read Blocks": N,                +
-       "Temp Written Blocks": N              +
-     },                                      +
-     "Planning Time": N.N,                   +
-     "Triggers": [                           +
-     ],                                      +
-     "Slice statistics": [                   +
-       {                                     +
-         "Slice": N,                         +
-         "Executor Memory": N                +
-       },                                    +
-       {                                     +
-         "Slice": N,                         +
-         "Executor Memory": {                +
-           "Average": N,                     +
-           "Workers": N,                     +
-           "Maximum Memory Used": N          +
-         }                                   +
-       }                                     +
-     ],                                      +
-     "Statement statistics": {               +
-       "Memory used": N                      +
-     },                                      +
-     "Execution Time": N.N                   +
-   }                                         +
- ]
-(1 row)
-
-||||||| 2c7ea57e56c
-select explain_filter('explain (analyze, buffers, format json) select * from int8_tbl i8');
-           explain_filter           
-------------------------------------
- [                                 +
-   {                               +
-     "Plan": {                     +
-       "Node Type": "Seq Scan",    +
-       "Parallel Aware": false,    +
-       "Async Capable": false,     +
-       "Relation Name": "int8_tbl",+
-       "Alias": "i8",              +
-       "Startup Cost": N.N,        +
-       "Total Cost": N.N,          +
-       "Plan Rows": N,             +
-       "Plan Width": N,            +
-       "Actual Startup Time": N.N, +
-       "Actual Total Time": N.N,   +
-       "Actual Rows": N,           +
-       "Actual Loops": N,          +
-       "Shared Hit Blocks": N,     +
-       "Shared Read Blocks": N,    +
-       "Shared Dirtied Blocks": N, +
-       "Shared Written Blocks": N, +
-       "Local Hit Blocks": N,      +
-       "Local Read Blocks": N,     +
-       "Local Dirtied Blocks": N,  +
-       "Local Written Blocks": N,  +
-       "Temp Read Blocks": N,      +
-       "Temp Written Blocks": N    +
-     },                            +
-     "Planning": {                 +
-       "Shared Hit Blocks": N,     +
-       "Shared Read Blocks": N,    +
-       "Shared Dirtied Blocks": N, +
-       "Shared Written Blocks": N, +
-       "Local Hit Blocks": N,      +
-       "Local Read Blocks": N,     +
-       "Local Dirtied Blocks": N,  +
-       "Local Written Blocks": N,  +
-       "Temp Read Blocks": N,      +
-       "Temp Written Blocks": N    +
-     },                            +
-     "Planning Time": N.N,         +
-     "Triggers": [                 +
-     ],                            +
-     "Execution Time": N.N         +
-   }                               +
- ]
-(1 row)
-
-=======
->>>>>>> adadae45816
 select explain_filter('explain (analyze, buffers, format xml) select * from int8_tbl i8');
                        explain_filter                       
 ------------------------------------------------------------
@@ -532,60 +376,116 @@ select explain_filter('explain (buffers, format json) select * from int8_tbl i8'
 -- but always set in JSON format, so check them only in this case.
 set track_io_timing = on;
 select explain_filter('explain (analyze, buffers, format json) select * from int8_tbl i8');
-           explain_filter           
-------------------------------------
- [                                 +
-   {                               +
-     "Plan": {                     +
-       "Node Type": "Seq Scan",    +
-       "Parallel Aware": false,    +
-       "Async Capable": false,     +
-       "Relation Name": "int8_tbl",+
-       "Alias": "i8",              +
-       "Startup Cost": N.N,        +
-       "Total Cost": N.N,          +
-       "Plan Rows": N,             +
-       "Plan Width": N,            +
-       "Actual Startup Time": N.N, +
-       "Actual Total Time": N.N,   +
-       "Actual Rows": N,           +
-       "Actual Loops": N,          +
-       "Shared Hit Blocks": N,     +
-       "Shared Read Blocks": N,    +
-       "Shared Dirtied Blocks": N, +
-       "Shared Written Blocks": N, +
-       "Local Hit Blocks": N,      +
-       "Local Read Blocks": N,     +
-       "Local Dirtied Blocks": N,  +
-       "Local Written Blocks": N,  +
-       "Temp Read Blocks": N,      +
-       "Temp Written Blocks": N,   +
-       "I/O Read Time": N.N,       +
-       "I/O Write Time": N.N,      +
-       "Temp I/O Read Time": N.N,  +
-       "Temp I/O Write Time": N.N  +
-     },                            +
-     "Planning": {                 +
-       "Shared Hit Blocks": N,     +
-       "Shared Read Blocks": N,    +
-       "Shared Dirtied Blocks": N, +
-       "Shared Written Blocks": N, +
-       "Local Hit Blocks": N,      +
-       "Local Read Blocks": N,     +
-       "Local Dirtied Blocks": N,  +
-       "Local Written Blocks": N,  +
-       "Temp Read Blocks": N,      +
-       "Temp Written Blocks": N,   +
-       "I/O Read Time": N.N,       +
-       "I/O Write Time": N.N,      +
-       "Temp I/O Read Time": N.N,  +
-       "Temp I/O Write Time": N.N  +
-     },                            +
-     "Planning Time": N.N,         +
-     "Triggers": [                 +
-     ],                            +
-     "Execution Time": N.N         +
-   }                               +
+                explain_filter                
+----------------------------------------------
+ [                                           +
+   {                                         +
+     "Plan": {                               +
+       "Node Type": "Gather Motion",         +
+       "Senders": N,                         +
+       "Receivers": N,                       +
+       "Slice": N,                           +
+       "Segments": N,                        +
+       "Gang Type": "primary reader",        +
+       "Parallel Aware": false,              +
+       "Async Capable": false,               +
+       "Startup Cost": N.N,                  +
+       "Total Cost": N.N,                    +
+       "Plan Rows": N,                       +
+       "Plan Width": N,                      +
+       "Actual Startup Time": N.N,           +
+       "Actual Total Time": N.N,             +
+       "Actual Rows": N,                     +
+       "Actual Loops": N,                    +
+       "Shared Hit Blocks": N,               +
+       "Shared Read Blocks": N,              +
+       "Shared Dirtied Blocks": N,           +
+       "Shared Written Blocks": N,           +
+       "Local Hit Blocks": N,                +
+       "Local Read Blocks": N,               +
+       "Local Dirtied Blocks": N,            +
+       "Local Written Blocks": N,            +
+       "Temp Read Blocks": N,                +
+       "Temp Written Blocks": N,             +
+       "I/O Read Time": N.N,                 +
+       "I/O Write Time": N.N,                +
+       "Temp I/O Read Time": N.N,            +
+       "Temp I/O Write Time": N.N,           +
+       "Plans": [                            +
+         {                                   +
+           "Node Type": "Seq Scan",          +
+           "Parent Relationship": "Outer",   +
+           "Slice": N,                       +
+           "Segments": N,                    +
+           "Gang Type": "primary reader",    +
+           "Parallel Aware": false,          +
+           "Async Capable": false,           +
+           "Relation Name": "int8_tbl",      +
+           "Alias": "i8",                    +
+           "Startup Cost": N.N,              +
+           "Total Cost": N.N,                +
+           "Plan Rows": N,                   +
+           "Plan Width": N,                  +
+           "Actual Startup Time": N.N,       +
+           "Actual Total Time": N.N,         +
+           "Actual Rows": N,                 +
+           "Actual Loops": N,                +
+           "Shared Hit Blocks": N,           +
+           "Shared Read Blocks": N,          +
+           "Shared Dirtied Blocks": N,       +
+           "Shared Written Blocks": N,       +
+           "Local Hit Blocks": N,            +
+           "Local Read Blocks": N,           +
+           "Local Dirtied Blocks": N,        +
+           "Local Written Blocks": N,        +
+           "Temp Read Blocks": N,            +
+           "Temp Written Blocks": N,         +
+           "I/O Read Time": N.N,             +
+           "I/O Write Time": N.N,            +
+           "Temp I/O Read Time": N.N,        +
+           "Temp I/O Write Time": N.N        +
+         }                                   +
+       ]                                     +
+     },                                      +
+     "Optimizer": "Postgres query optimizer",+
+     "Planning": {                           +
+       "Shared Hit Blocks": N,               +
+       "Shared Read Blocks": N,              +
+       "Shared Dirtied Blocks": N,           +
+       "Shared Written Blocks": N,           +
+       "Local Hit Blocks": N,                +
+       "Local Read Blocks": N,               +
+       "Local Dirtied Blocks": N,            +
+       "Local Written Blocks": N,            +
+       "Temp Read Blocks": N,                +
+       "Temp Written Blocks": N,             +
+       "I/O Read Time": N.N,                 +
+       "I/O Write Time": N.N,                +
+       "Temp I/O Read Time": N.N,            +
+       "Temp I/O Write Time": N.N            +
+     },                                      +
+     "Planning Time": N.N,                   +
+     "Triggers": [                           +
+     ],                                      +
+     "Slice statistics": [                   +
+       {                                     +
+         "Slice": N,                         +
+         "Executor Memory": N                +
+       },                                    +
+       {                                     +
+         "Slice": N,                         +
+         "Executor Memory": {                +
+           "Average": N,                     +
+           "Workers": N,                     +
+           "Maximum Memory Used": N          +
+         }                                   +
+       }                                     +
+     ],                                      +
+     "Statement statistics": {               +
+       "Memory used": N                      +
+     },                                      +
+     "Execution Time": N.N                   +
+   }                                         +
  ]
 (1 row)
 
