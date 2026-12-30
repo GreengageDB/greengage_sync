@@ -676,8 +676,8 @@ typedef enum NodeTag
 	T_SupportRequestSelectivity,	/* in nodes/supportnodes.h */
 	T_SupportRequestCost,		/* in nodes/supportnodes.h */
 	T_SupportRequestRows,		/* in nodes/supportnodes.h */
-<<<<<<< HEAD
-	T_SupportRequestIndexCondition	/* in nodes/supportnodes.h */
+	T_SupportRequestIndexCondition, /* in nodes/supportnodes.h */
+	T_SupportRequestWFuncMonotonic	/* in nodes/supportnodes.h */
 
 	,
     T_StreamBitmap,             /* in nodes/tidbitmap.h */
@@ -692,12 +692,6 @@ typedef enum NodeTag
 	T_GpPolicy,					/* in catalog/gp_distribution_policy.h */
 	T_RetrieveStmt,
 
-||||||| 2c7ea57e56c
-	T_SupportRequestIndexCondition	/* in nodes/supportnodes.h */
-=======
-	T_SupportRequestIndexCondition, /* in nodes/supportnodes.h */
-	T_SupportRequestWFuncMonotonic	/* in nodes/supportnodes.h */
->>>>>>> adadae45816
 } NodeTag;
 
 /*

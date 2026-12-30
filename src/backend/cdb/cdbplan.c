@@ -716,6 +716,8 @@ plan_tree_mutator(Node *node,
 				COPYARRAY(newwindow, window, ordNumCols, ordOperators);
 				MUTATE(newwindow->startOffset, window->startOffset, Node *);
 				MUTATE(newwindow->endOffset, window->endOffset, Node *);
+				MUTATE(newwindow->runCondition, window->runCondition, List *);
+				MUTATE(newwindow->runConditionOrig, window->runConditionOrig, List *);
 
 				return (Node *) newwindow;
 			}

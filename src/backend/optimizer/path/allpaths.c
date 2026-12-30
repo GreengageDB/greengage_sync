@@ -141,7 +141,8 @@ static void set_worktable_pathlist(PlannerInfo *root, RelOptInfo *rel,
 								   RangeTblEntry *rte);
 static RelOptInfo *make_rel_from_joinlist(PlannerInfo *root, List *joinlist);
 static Query *push_down_restrict(PlannerInfo *root, RelOptInfo *rel,
-				   RangeTblEntry *rte, Index rti, Query *subquery);
+				   RangeTblEntry *rte, Index rti, Query *subquery,
+				   Bitmapset **run_cond_attrs);
 static bool subquery_is_pushdown_safe(Query *subquery, Query *topquery,
 									  pushdown_safety_info *safetyInfo);
 static bool recurse_pushdown_safe(Node *setOp, Query *topquery,
@@ -2537,6 +2538,20 @@ find_window_run_conditions(Query *subquery, RangeTblEntry *rte, Index rti,
 	wclause = (WindowClause *) list_nth(subquery->windowClause,
 										wfunc->winref - 1);
 
+	/*
+	 * GGDB: a frame offset may depend on the current row here.  Upstream
+	 * forbids that, and its support functions rely on a frame bound that
+	 * never moves backwards.  With such an offset a function that looks at
+	 * the frame, for example count(*), is not monotonic.  The test is the
+	 * one ExecInitWindowAgg() makes, written for a tree that is not planned
+	 * yet.
+	 */
+	if (contain_vars_of_level(wclause->startOffset, 0) ||
+		contain_volatile_functions(wclause->startOffset) ||
+		contain_vars_of_level(wclause->endOffset, 0) ||
+		contain_volatile_functions(wclause->endOffset))
+		return false;
+
 	req.type = T_SupportRequestWFuncMonotonic;
 	req.window_func = wfunc;
 	req.window_clause = wclause;
@@ -2639,6 +2654,19 @@ find_window_run_conditions(Query *subquery, RangeTblEntry *rte, Index rti,
 											  newstrategy);
 			break;
 		}
+	}
+
+	/*
+	 * GGDB: for "=" and a window function that is monotonic in both
+	 * directions, 9d9c02ccd1a leaves runoperator unset.  A run condition with
+	 * operator 0 fails the assertion in set_plan_references_output_asserts().
+	 * Keep the qual in the upper query instead.  Upstream's fix is
+	 * 270eb4b5d49; it makes this test dead code.
+	 */
+	if (runopexpr != NULL && !OidIsValid(runoperator))
+	{
+		*keep_original = true;
+		return false;
 	}
 
 	if (runopexpr != NULL)
@@ -2788,26 +2816,17 @@ set_subquery_pathlist(PlannerInfo *root, RelOptInfo *rel,
 		 * push down quals if possible. Note subquery might be
 		 * different pointer from original one.
 		 */
-		subquery = push_down_restrict(root, rel, rte, rti, subquery);
+		subquery = push_down_restrict(root, rel, rte, rti, subquery,
+									  &run_cond_attrs);
 
-<<<<<<< HEAD
 		/*
 		 * The upper query might not use all the subquery's output columns; if
-		 * not, we can simplify.
+		 * not, we can simplify.  Pass the attributes that were pushed down into
+		 * WindowAgg run conditions to ensure we don't accidentally think those
+		 * are unused.
 		 */
-		remove_unused_subquery_outputs(subquery, rel);
-||||||| 2c7ea57e56c
-		foreach(l, rel->baserestrictinfo)
-		{
-			RestrictInfo *rinfo = (RestrictInfo *) lfirst(l);
-=======
-		foreach(l, rel->baserestrictinfo)
-		{
-			RestrictInfo *rinfo = (RestrictInfo *) lfirst(l);
-			Node	   *clause = (Node *) rinfo->clause;
->>>>>>> adadae45816
+		remove_unused_subquery_outputs(subquery, rel, run_cond_attrs);
 
-<<<<<<< HEAD
 		/*
 		 * We can safely pass the outer tuple_fraction down to the subquery if the
 		 * outer level has no joining, aggregation, or sorting to do. Otherwise
@@ -2828,55 +2847,6 @@ set_subquery_pathlist(PlannerInfo *root, RelOptInfo *rel,
 		/* Generate a subroot and Paths for the subquery */
 		config = CopyPlannerConfig(root->config);
 		config->honor_order_by = false;		/* partial order is enough */
-||||||| 2c7ea57e56c
-			if (!rinfo->pseudoconstant &&
-				qual_is_pushdown_safe(subquery, rti, rinfo, &safetyInfo))
-			{
-				Node	   *clause = (Node *) rinfo->clause;
-
-				/* Push it down */
-				subquery_push_qual(subquery, rte, rti, clause);
-			}
-			else
-			{
-				/* Keep it in the upper query */
-				upperrestrictlist = lappend(upperrestrictlist, rinfo);
-			}
-		}
-		rel->baserestrictinfo = upperrestrictlist;
-		/* We don't bother recomputing baserestrict_min_security */
-	}
-=======
-			if (!rinfo->pseudoconstant &&
-				qual_is_pushdown_safe(subquery, rti, rinfo, &safetyInfo))
-			{
-				/* Push it down */
-				subquery_push_qual(subquery, rte, rti, clause);
-			}
-			else
-			{
-				/*
-				 * Since we can't push the qual down into the subquery, check
-				 * if it happens to reference a window function.  If so then
-				 * it might be useful to use for the WindowAgg's runCondition.
-				 */
-				if (!subquery->hasWindowFuncs ||
-					check_and_push_window_quals(subquery, rte, rti, clause,
-												&run_cond_attrs))
-				{
-					/*
-					 * subquery has no window funcs or the clause is not a
-					 * suitable window run condition qual or it is, but the
-					 * original must also be kept in the upper query.
-					 */
-					upperrestrictlist = lappend(upperrestrictlist, rinfo);
-				}
-			}
-		}
-		rel->baserestrictinfo = upperrestrictlist;
-		/* We don't bother recomputing baserestrict_min_security */
-	}
->>>>>>> adadae45816
 
 		/*
 		 * CDB: if this subquery is the inner plan of a lateral
@@ -2888,7 +2858,6 @@ set_subquery_pathlist(PlannerInfo *root, RelOptInfo *rel,
 			is_query_contain_limit_groupby(subquery))
 			config->force_singleQE = true;
 
-<<<<<<< HEAD
 		/*
 		 * Greenplum specific behavior:
 		 * config->may_rescan is used to guide if
@@ -2896,21 +2865,6 @@ set_subquery_pathlist(PlannerInfo *root, RelOptInfo *rel,
 		 * in the left tree of a join.
 		 */
 		config->may_rescan = config->may_rescan || !bms_is_empty(required_outer);
-||||||| 2c7ea57e56c
-	/*
-	 * The upper query might not use all the subquery's output columns; if
-	 * not, we can simplify.
-	 */
-	remove_unused_subquery_outputs(subquery, rel);
-=======
-	/*
-	 * The upper query might not use all the subquery's output columns; if
-	 * not, we can simplify.  Pass the attributes that were pushed down into
-	 * WindowAgg run conditions to ensure we don't accidentally think those
-	 * are unused.
-	 */
-	remove_unused_subquery_outputs(subquery, rel, run_cond_attrs);
->>>>>>> adadae45816
 
 		/* plan_params should not be in use in current query level */
 		Assert(root->plan_params == NIL);
@@ -3270,7 +3224,6 @@ set_cte_pathlist(PlannerInfo *root, RelOptInfo *rel, RangeTblEntry *rte)
 	}
 	if (lc == NULL)				/* shouldn't happen */
 		elog(ERROR, "could not find CTE \"%s\"", rte->ctename);
-<<<<<<< HEAD
 
 	Assert(IsA(cte->ctequery, Query));
 	/*
@@ -3382,7 +3335,8 @@ set_cte_pathlist(PlannerInfo *root, RelOptInfo *rel, RangeTblEntry *rte)
 			 * is disabled either, as push down may cause wrong results.
 			 */
 			if (!contain_volatile_function)
-				subquery = push_down_restrict(root, rel, rte, rel->relid, subquery);
+				subquery = push_down_restrict(root, rel, rte, rel->relid, subquery,
+											  NULL);
 
 			subroot = subquery_planner(cteroot->glob, subquery, root,
 									   cte->cterecursive,
@@ -3452,20 +3406,6 @@ set_cte_pathlist(PlannerInfo *root, RelOptInfo *rel, RangeTblEntry *rte)
 	}
 
 	pathkeys = subroot->query_pathkeys;
-||||||| 2c7ea57e56c
-	if (ndx >= list_length(cteroot->cte_plan_ids))
-		elog(ERROR, "could not find plan for CTE \"%s\"", rte->ctename);
-	plan_id = list_nth_int(cteroot->cte_plan_ids, ndx);
-	Assert(plan_id > 0);
-	cteplan = (Plan *) list_nth(root->glob->subplans, plan_id - 1);
-=======
-	if (ndx >= list_length(cteroot->cte_plan_ids))
-		elog(ERROR, "could not find plan for CTE \"%s\"", rte->ctename);
-	plan_id = list_nth_int(cteroot->cte_plan_ids, ndx);
-	if (plan_id <= 0)
-		elog(ERROR, "no plan was made for CTE \"%s\"", rte->ctename);
-	cteplan = (Plan *) list_nth(root->glob->subplans, plan_id - 1);
->>>>>>> adadae45816
 
 	/* Mark rel with estimated output rows, width, etc */
 	{
@@ -4144,10 +4084,17 @@ standard_join_search(PlannerInfo *root, int levels_needed, List *initial_rels)
  *
  * XXX Are there any cases where we want to make a policy decision not to
  * push down a pushable qual, because it'd result in a worse plan?
+ *
+ * GGDB: if run_cond_attrs is not NULL, a clause that cannot be pushed down
+ * may still become a WindowAgg run condition (see
+ * check_and_push_window_quals()); the subquery output columns it references
+ * are added to *run_cond_attrs.  Pass NULL to keep every such clause in the
+ * upper query only.
  */
 static Query *
 push_down_restrict(PlannerInfo *root, RelOptInfo *rel,
-				   RangeTblEntry *rte, Index rti, Query *subquery)
+				   RangeTblEntry *rte, Index rti, Query *subquery,
+				   Bitmapset **run_cond_attrs)
 {
 	pushdown_safety_info safetyInfo;
 
@@ -4184,19 +4131,33 @@ push_down_restrict(PlannerInfo *root, RelOptInfo *rel,
 		foreach(l, rel->baserestrictinfo)
 		{
 			RestrictInfo *rinfo = (RestrictInfo *) lfirst(l);
+			Node	   *clause = (Node *) rinfo->clause;
 
 			if (!rinfo->pseudoconstant &&
 				qual_is_pushdown_safe(subquery, rti, rinfo, &safetyInfo))
 			{
-				Node	   *clause = (Node *) rinfo->clause;
-
 				/* Push it down */
 				subquery_push_qual(subquery, rte, rti, clause);
 			}
 			else
 			{
-				/* Keep it in the upper query */
-				upperrestrictlist = lappend(upperrestrictlist, rinfo);
+				/*
+				 * Since we can't push the qual down into the subquery, check
+				 * if it happens to reference a window function.  If so then
+				 * it might be useful to use for the WindowAgg's runCondition.
+				 */
+				if (run_cond_attrs == NULL ||
+					!subquery->hasWindowFuncs ||
+					check_and_push_window_quals(subquery, rte, rti, clause,
+												run_cond_attrs))
+				{
+					/*
+					 * subquery has no window funcs or the clause is not a
+					 * suitable window run condition qual or it is, but the
+					 * original must also be kept in the upper query.
+					 */
+					upperrestrictlist = lappend(upperrestrictlist, rinfo);
+				}
 			}
 		}
 		rel->baserestrictinfo = upperrestrictlist;

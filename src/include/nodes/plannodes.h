@@ -1888,7 +1888,6 @@ typedef struct PlanInvalItem
 	uint32		hashValue;		/* hash value of object's cache lookup key */
 } PlanInvalItem;
 
-<<<<<<< HEAD
 /* ----------------
  * PartitionSelector node
  *
@@ -1908,8 +1907,6 @@ typedef struct PartitionSelector
 	int32		paramid;	/* result is stored here */
 
 } PartitionSelector;
-||||||| 2c7ea57e56c
-=======
 /*
  * MonotonicFunction
  *
@@ -1926,6 +1923,5 @@ typedef enum MonotonicFunction
 	MONOTONICFUNC_DECREASING = (1 << 1),
 	MONOTONICFUNC_BOTH = MONOTONICFUNC_INCREASING | MONOTONICFUNC_DECREASING
 } MonotonicFunction;
->>>>>>> adadae45816
 
 #endif							/* PLANNODES_H */
