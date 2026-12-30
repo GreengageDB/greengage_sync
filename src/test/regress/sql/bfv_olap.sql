@@ -490,6 +490,12 @@ select id, c from
    from t_runcond) s
 where c <= 3;
 
+-- A run condition may hold the output of an InitPlan.  The InitPlan must
+-- stay in the plan.
+select id, rn from
+  (select id, row_number() over (order by id) rn from t_runcond) s
+where rn <= (select count(*) from t_runcond where off > 0);
+
 -- CLEANUP
 -- start_ignore
 drop schema bfv_olap cascade;
