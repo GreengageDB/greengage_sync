@@ -2628,7 +2628,6 @@ find_window_run_conditions(Query *subquery, RangeTblEntry *rte, Index rti,
 			{
 				*keep_original = false;
 				runopexpr = opexpr;
-				runoperator = opexpr->opno;
 				break;
 			}
 
@@ -2655,6 +2654,19 @@ find_window_run_conditions(Query *subquery, RangeTblEntry *rte, Index rti,
 											  newstrategy);
 			break;
 		}
+	}
+
+	/*
+	 * GGDB: for "=" and a window function that is monotonic in both
+	 * directions, 9d9c02ccd1a leaves runoperator unset.  A run condition with
+	 * operator 0 fails the assertion in set_plan_references_output_asserts().
+	 * Keep the qual in the upper query instead.  Upstream's fix is
+	 * 270eb4b5d49; it makes this test dead code.
+	 */
+	if (runopexpr != NULL && !OidIsValid(runoperator))
+	{
+		*keep_original = true;
+		return false;
 	}
 
 	if (runopexpr != NULL)

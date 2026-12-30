@@ -496,6 +496,16 @@ select id, rn from
   (select id, row_number() over (order by id) rn from t_runcond) s
 where rn <= (select count(*) from t_runcond where off > 0);
 
+-- A filter with "=" on a window function that is constant in its partition.
+-- gpcheckcat sends this shape.
+select id, c from
+  (select id, count(*) over () c from t_runcond) s
+where c = 5 order by id;
+
+select id, c from
+  (select id, count(id) over (partition by off) c from t_runcond) s
+where c = 3 order by id;
+
 -- CLEANUP
 -- start_ignore
 drop schema bfv_olap cascade;

@@ -779,6 +779,30 @@ where rn <= (select count(*) from t_runcond where off > 0);
   2 |  2
 (2 rows)
 
+-- A filter with "=" on a window function that is constant in its partition.
+-- gpcheckcat sends this shape.
+select id, c from
+  (select id, count(*) over () c from t_runcond) s
+where c = 5 order by id;
+ id | c 
+----+---
+  1 | 5
+  2 | 5
+  3 | 5
+  4 | 5
+  5 | 5
+(5 rows)
+
+select id, c from
+  (select id, count(id) over (partition by off) c from t_runcond) s
+where c = 3 order by id;
+ id | c 
+----+---
+  2 | 3
+  3 | 3
+  4 | 3
+(3 rows)
+
 -- CLEANUP
 -- start_ignore
 drop schema bfv_olap cascade;
