@@ -29,6 +29,14 @@
 typedef struct ClusterParams
 {
 	bits32		options;		/* bitmask of CLUOPT_* */
+	/*
+	 * GGDB: the userid that issued the command.  pg_stat_last_operation gets
+	 * that userid for the indexes that the rewrite of the table rebuilds.
+	 * InvalidOid: the userid that is current when cluster_rel() starts.
+	 * vacuum_rel() switched to the table owner before it calls cluster_rel(),
+	 * so it passes the userid that it had before the switch.
+	 */
+	Oid			ddl_userid;
 } ClusterParams;
 
 extern void cluster(ParseState *pstate, ClusterStmt *stmt, bool isTopLevel);
@@ -59,7 +67,8 @@ extern void finish_heap_swap(Oid OIDOldHeap, Oid OIDNewHeap,
 							 bool is_internal,
 							 TransactionId frozenXid,
 							 MultiXactId minMulti,
-							 char newrelpersistence);
+							 char newrelpersistence,
+							 Oid ddl_userid);
 
 extern void swap_relation_files(Oid r1, Oid r2, bool target_is_pg_class,
 					bool swap_toast_by_content,

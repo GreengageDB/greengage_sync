@@ -89,7 +89,8 @@ typedef struct
 
 static void cluster_multiple_rels(List *rtcs, ClusterParams *params,
 								  ClusterStmt *stmt);
-static void rebuild_relation(Relation OldHeap, Oid indexOid, bool verbose);
+static void rebuild_relation(Relation OldHeap, Oid indexOid, bool verbose,
+					  Oid ddl_userid);
 static void copy_table_data(Oid OIDNewHeap, Oid OIDOldHeap, Oid OIDOldIndex,
 							bool verbose, bool *pSwapToastByContent,
 							TransactionId *pFreezeXid, MultiXactId *pCutoffMulti);
@@ -572,7 +573,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 	TransferPredicateLocksToHeapRelation(OldHeap);
 
 	/* rebuild_relation does all the dirty work */
-	rebuild_relation(OldHeap, indexOid, verbose);
+	rebuild_relation(OldHeap, indexOid, verbose,
+					OidIsValid(params->ddl_userid) ? params->ddl_userid : save_userid);
 
 	/* NB: rebuild_relation does table_close() on OldHeap */
 
@@ -725,11 +727,14 @@ mark_index_clustered(Relation rel, Oid indexOid, bool is_internal)
  *
  * OldHeap: table to rebuild --- must be opened and exclusive-locked!
  * indexOid: index to cluster by, or InvalidOid to rewrite in physical order.
+ * ddl_userid: the userid that issued the command; see finish_heap_swap().  It
+ * is save_userid of cluster_rel(), or params->ddl_userid when the caller of
+ * cluster_rel() had switched to the table owner itself.
  *
  * NB: this routine closes OldHeap at the right time; caller should not.
  */
 static void
-rebuild_relation(Relation OldHeap, Oid indexOid, bool verbose)
+rebuild_relation(Relation OldHeap, Oid indexOid, bool verbose, Oid ddl_userid)
 {
 	Oid			tableOid = RelationGetRelid(OldHeap);
 	Oid			accessMethod = OldHeap->rd_rel->relam;
@@ -779,7 +784,8 @@ rebuild_relation(Relation OldHeap, Oid indexOid, bool verbose)
 					 !is_ao /* swap_stats */,
 					 false, true,
 					 frozenXid, cutoffMulti,
-					 relpersistence);
+					 relpersistence,
+					 ddl_userid);
 }
 
 static char *
@@ -1741,6 +1747,13 @@ swap_relation_files(Oid r1, Oid r2, bool target_is_pg_class,
 /*
  * Remove the transient table that was built by make_new_heap, and finish
  * cleaning up (including rebuilding all indexes on the old heap).
+ *
+ * GGDB: ddl_userid is the userid that issued the command.  The rebuilt
+ * indexes go into pg_stat_last_operation with that userid.  cluster_rel()
+ * and ExecRefreshMatView() switched to the table owner before they came
+ * here, so they pass the userid that they had before the switch.  The
+ * callers that do not switch the userid, and a segment that does not know
+ * that userid, pass InvalidOid.
  */
 void
 finish_heap_swap(Oid OIDOldHeap, Oid OIDNewHeap,
@@ -1751,7 +1764,8 @@ finish_heap_swap(Oid OIDOldHeap, Oid OIDNewHeap,
 				 bool is_internal,
 				 TransactionId frozenXid,
 				 MultiXactId cutoffMulti,
-				 char newrelpersistence)
+				 char newrelpersistence,
+				 Oid ddl_userid)
 {
 	ObjectAddress object;
 	Oid			mapped_tables[4];
@@ -1817,6 +1831,8 @@ finish_heap_swap(Oid OIDOldHeap, Oid OIDNewHeap,
 	/* Report that we are now reindexing relations */
 	pgstat_progress_update_param(PROGRESS_CLUSTER_PHASE,
 								 PROGRESS_CLUSTER_PHASE_REBUILD_INDEX);
+
+	reindex_params.ddl_userid = ddl_userid;
 
 	reindex_relation(OIDOldHeap, reindex_flags, &reindex_params);
 

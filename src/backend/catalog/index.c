@@ -3958,11 +3958,17 @@ reindex_index(Oid indexId, bool skip_constraint_checks, char persistence,
 		 * who ran the command, and we are inside the security-restricted
 		 * section this function opened above, where the current user is the
 		 * table's owner -- which is not who issued the REINDEX.
+		 *
+		 * CLUSTER and VACUUM FULL get here through cluster_rel(), which
+		 * switched to the owner before it called us: there save_userid is the
+		 * owner too.  They pass the userid that issued the command in
+		 * params->ddl_userid.
 		 */
 		if (doIt)
 			MetaTrackUpdObject(RelationRelationId,
 							   indexId,
-							   save_userid, /* not ownerid */
+							   OidIsValid(params->ddl_userid) ?
+							   params->ddl_userid : save_userid,	/* not ownerid */
 							   "VACUUM", subtyp
 					);
 	}

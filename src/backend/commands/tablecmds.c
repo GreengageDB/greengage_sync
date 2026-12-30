@@ -6718,7 +6718,8 @@ ATRewriteTables(AlterTableStmt *parsetree, List **wqueue, LOCKMODE lockmode,
 							 !OidIsValid(tab->newTableSpace),
 							 relfrozenxid,
 							 ReadNextMultiXactId(),
-							 persistence);
+							 persistence,
+							 InvalidOid);	/* GGDB: ddl_userid */
 
 			InvokeObjectPostAlterHook(RelationRelationId, tab->relid, 0);
 		}
