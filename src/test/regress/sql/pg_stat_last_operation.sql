@@ -137,3 +137,90 @@ CREATE SCHEMA mdt_schema;
 SELECT * FROM pg_stat_last_operation_testview_schema WHERE nspname LIKE 'mdt_%';
 DROP SCHEMA mdt_schema;
 SELECT * FROM pg_stat_last_operation_testview_schema WHERE nspname LIKE 'mdt_%';
+
+-- CREATE INDEX, REINDEX, CLUSTER, VACUUM FULL, ALTER TABLE with a rewrite and
+-- REFRESH MATERIALIZED VIEW switch to the userid of the table owner before they
+-- run index functions (CVE-2022-1552).  pg_stat_last_operation records the user
+-- who issued the command.
+CREATE ROLE mdt_index_owner NOLOGIN;
+CREATE TABLE mdt_indexed (a int, b text) DISTRIBUTED BY (a);
+INSERT INTO mdt_indexed SELECT g, 'x' || g FROM generate_series(1, 20) g;
+ALTER TABLE mdt_indexed OWNER TO mdt_index_owner;
+CREATE VIEW pg_stat_last_operation_testview_user AS
+SELECT c.relname AS objname, lo.staactionname AS actionname, lo.stasubtype AS subtype,
+       lo.stausename = current_user AS by_invoker,
+       lo.stausename = 'mdt_index_owner' AS by_owner
+FROM pg_stat_last_operation lo
+     JOIN pg_class c ON c.oid = lo.objid
+WHERE c.relname IN ('mdt_indexed_i', 'mdt_indexed_pk', 'mdt_indexed_c', 'mdt_indexed_v',
+                    'mdt_indexed_a', 'mdt_mv_u');
+CREATE VIEW pg_stat_last_operation_testview_segments AS
+SELECT c.relname AS objname,
+       s.staactionname AS actionname, s.stasubtype AS subtype,
+       s.stausename = current_user AS by_invoker,
+       s.stausename = 'mdt_index_owner' AS by_owner
+FROM gp_dist_random('pg_stat_last_operation') s
+     JOIN pg_class c ON c.oid = s.objid
+WHERE c.relname IN ('mdt_indexed_i', 'mdt_indexed_pk', 'mdt_indexed_c', 'mdt_indexed_v',
+                    'mdt_indexed_a', 'mdt_mv_u');
+-- on_all_segments is true when each primary segment has one entry with the
+-- same user.
+CREATE VIEW pg_stat_last_operation_testview_segments_all AS
+SELECT objname, actionname, subtype, by_invoker, by_owner,
+       count(*) = (SELECT count(*) FROM gp_segment_configuration
+                   WHERE role = 'p' AND content >= 0) AS on_all_segments
+FROM pg_stat_last_operation_testview_segments
+GROUP BY 1, 2, 3, 4, 5;
+
+-- CREATE INDEX and PRIMARY KEY
+CREATE INDEX mdt_indexed_i ON mdt_indexed(a);
+ALTER TABLE mdt_indexed ADD CONSTRAINT mdt_indexed_pk PRIMARY KEY (a);
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+
+-- REINDEX
+REINDEX TABLE mdt_indexed;
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+
+-- CLUSTER.  The index mdt_indexed_c is new, so its VACUUM/REINDEX entry comes
+-- from this CLUSTER.
+CREATE INDEX mdt_indexed_c ON mdt_indexed(b);
+CLUSTER mdt_indexed USING mdt_indexed_i;
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+
+-- VACUUM FULL.  The index mdt_indexed_v is new, so its VACUUM/REINDEX entry
+-- comes from this VACUUM FULL.
+CREATE INDEX mdt_indexed_v ON mdt_indexed(b);
+VACUUM FULL mdt_indexed;
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+
+-- ALTER TABLE with a rewrite.  The command does not switch the userid.  The
+-- index mdt_indexed_a is new, so its VACUUM/REINDEX entry comes from this
+-- ALTER TABLE.
+CREATE INDEX mdt_indexed_a ON mdt_indexed(b);
+ALTER TABLE mdt_indexed ALTER COLUMN b TYPE varchar(100);
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+
+-- REFRESH MATERIALIZED VIEW.  The plan of the data query carries the user
+-- that issued the command to the segments.
+ANALYZE mdt_indexed;
+CREATE MATERIALIZED VIEW mdt_mv AS
+SELECT a, count(*) AS c FROM mdt_indexed GROUP BY a DISTRIBUTED BY (a);
+CREATE UNIQUE INDEX mdt_mv_u ON mdt_mv(a);
+ALTER TABLE mdt_mv OWNER TO mdt_index_owner;
+GRANT USAGE ON SCHEMA mdt_test TO mdt_index_owner;
+REFRESH MATERIALIZED VIEW mdt_mv;
+SELECT * FROM pg_stat_last_operation_testview_user ORDER BY 1, 2, 3;
+SELECT * FROM pg_stat_last_operation_testview_segments_all ORDER BY 1, 2, 3;
+
+DROP MATERIALIZED VIEW mdt_mv;
+DROP TABLE mdt_indexed;
+DROP VIEW pg_stat_last_operation_testview_segments_all;
+DROP VIEW pg_stat_last_operation_testview_segments;
+DROP VIEW pg_stat_last_operation_testview_user;
+REVOKE USAGE ON SCHEMA mdt_test FROM mdt_index_owner;
+DROP ROLE mdt_index_owner;

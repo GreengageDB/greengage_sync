@@ -1546,6 +1546,7 @@ _outRefreshClause(StringInfo str, const RefreshClause *node)
 	WRITE_BOOL_FIELD(concurrent);
 	WRITE_BOOL_FIELD(skipData);
 	WRITE_NODE_FIELD(relation);
+	WRITE_OID_FIELD(ddl_userid);
 }
 
 static void
