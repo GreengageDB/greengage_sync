@@ -817,9 +817,8 @@ DefineOpFamily(CreateOpFamilyStmt *stmt)
 				 errmsg("must be superuser to create an operator family")));
 
 	/* Insert pg_opfamily catalog entry */
-<<<<<<< HEAD
 	ObjectAddress objAddr;
-	objAddr = CreateOpFamily(stmt->amname, opfname, namespaceoid, amoid);
+	objAddr = CreateOpFamily(stmt, opfname, namespaceoid, amoid);
 
 	if (Gp_role == GP_ROLE_DISPATCH)
 	{
@@ -832,11 +831,6 @@ DefineOpFamily(CreateOpFamilyStmt *stmt)
 	}
 
 	return objAddr;
-||||||| 2c7ea57e56c
-	return CreateOpFamily(stmt->amname, opfname, namespaceoid, amoid);
-=======
-	return CreateOpFamily(stmt, opfname, namespaceoid, amoid);
->>>>>>> adadae45816
 }
 
 

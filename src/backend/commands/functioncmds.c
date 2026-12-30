@@ -1915,9 +1915,12 @@ AlterFunction(ParseState *pstate, AlterFunctionStmt *stmt)
 		tup = heap_modify_tuple(tup, RelationGetDescr(rel),
 								repl_val, repl_null, repl_repl);
 	}
-<<<<<<< HEAD
-	if (parallel_item)
-		procForm->proparallel = interpret_func_parallel(parallel_item);
+
+	/*
+	 * DO NOT put more touches of procForm below here; it's now dangling.
+	 * GGDB: the Greengage-only blocks that follow build further modified
+	 * tuples out of tup and only read procForm, which stays safe.
+	 */
 	if (describe_item)
 	{
 		elog(ERROR, "cannot change DESCRIBE function");
@@ -1967,12 +1970,6 @@ AlterFunction(ParseState *pstate, AlterFunctionStmt *stmt)
 							 procForm->prolang);
 	validate_sql_exec_location(exec_location,
 							   procForm->proretset);
-||||||| 2c7ea57e56c
-	if (parallel_item)
-		procForm->proparallel = interpret_func_parallel(parallel_item);
-=======
-	/* DO NOT put more touches of procForm below here; it's now dangling. */
->>>>>>> adadae45816
 
 	/* Do the update */
 	CatalogTupleUpdate(rel, &tup->t_self, tup);

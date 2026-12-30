@@ -8,6 +8,10 @@ setup
 	CREATE TABLE cluster_part_tab2 PARTITION OF cluster_part_tab FOR VALUES IN (2);
 	CREATE INDEX cluster_part_ind ON cluster_part_tab(a);
 	ALTER TABLE cluster_part_tab OWNER TO regress_cluster_part;
+	-- GGDB: ALTER TABLE ... OWNER TO recurses to the partitions here, where
+	-- upstream's never recurses (tablecmds.c, AT_ChangeOwner), so the leaf
+	-- has to be given back explicitly for CLUSTER to have one it must skip.
+	ALTER TABLE cluster_part_tab1 OWNER TO CURRENT_USER;
 }
 
 teardown
