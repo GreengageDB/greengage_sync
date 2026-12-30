@@ -26,8 +26,10 @@
 #include "access/tableam.h"
 #include "access/xact.h"
 #include "catalog/catalog.h"
+#include "catalog/heap.h"
 #include "catalog/index.h"
 #include "catalog/indexing.h"
+#include "catalog/pg_namespace.h"
 #include "catalog/pg_am.h"
 #include "catalog/pg_constraint.h"
 #include "catalog/pg_inherits.h"
@@ -1437,6 +1439,52 @@ DefineIndex(Oid relationId,
 			pgstat_progress_end_command();
 
 		return address;
+	}
+
+	{
+		bool		track = true;
+		char	   *subtyp = "INDEX";
+
+		/*
+		 * MPP-7575: track index creation.  MPP-7576: don't track internal
+		 * namespace tables.
+		 *
+		 * GGDB: this ran in index_create() with GetUserId().  a117ceb switched
+		 * DefineIndex() to the table owner before it calls index_create(), so
+		 * pg_stat_last_operation got the owner.  It records who ran the
+		 * command: use the userid that DefineIndex() started with, the way
+		 * reindex_index() does.  Every caller of index_create() that reaches
+		 * the tracking comes through here.
+		 */
+		switch (namespaceId)
+		{
+			case PG_CATALOG_NAMESPACE:
+				/* MPP-7773: don't track objects in system namespace
+				 * if modifying system tables (eg during upgrade)
+				 */
+				if (allowSystemTableMods)
+					track = false;
+				break;
+
+			case PG_TOAST_NAMESPACE:
+			case PG_BITMAPINDEX_NAMESPACE:
+			case PG_AOSEGMENT_NAMESPACE:
+				track = false;
+				break;
+			default:
+				break;
+		}
+
+		if (track)
+			track = !isAnyTempNamespace(namespaceId);
+
+		/* MPP-6929: metadata tracking */
+		if (track)
+			MetaTrackAddObject(RelationRelationId,
+							   indexRelationId,
+							   root_save_userid, /* not ownerid */
+							   "CREATE", subtyp
+				);
 	}
 
 	/*

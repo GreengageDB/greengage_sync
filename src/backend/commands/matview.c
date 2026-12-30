@@ -79,7 +79,8 @@ static uint64 refresh_matview_datafill(DestReceiver *dest, Query *query,
 static char *make_temptable_name_n(char *tempname, int n);
 static void refresh_by_match_merge(Oid matviewOid, Oid tempOid, Oid relowner,
 								   int save_sec_context);
-static void refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence);
+static void refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence,
+						  Oid ddl_userid);
 static bool is_usable_unique_index(Relation indexRel);
 static void OpenMatViewIncrementalMaintenance(void);
 static void CloseMatViewIncrementalMaintenance(void);
@@ -369,7 +370,8 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 	}
 	else
 	{
-		refresh_by_heap_swap(matviewOid, OIDNewHeap, relpersistence);
+		refresh_by_heap_swap(matviewOid, OIDNewHeap, relpersistence,
+							 save_userid);
 
 		/*
 		 * Inform cumulative stats system about our activity: basically, we
@@ -674,7 +676,14 @@ transientrel_shutdown(DestReceiver *self)
 		Relation	matviewRel;
 
 		matviewRel = table_open(myState->oldreloid, NoLock);
-		refresh_by_heap_swap(myState->oldreloid, myState->transientoid, myState->relpersistence);
+		/*
+		 * GGDB: InvalidOid: this segment does not know the userid that issued
+		 * the command.  It received the plan of the data query, and that plan
+		 * runs as the owner of the matview.  The row of the index on the
+		 * segments names the owner.
+		 */
+		refresh_by_heap_swap(myState->oldreloid, myState->transientoid,
+							 myState->relpersistence, InvalidOid);
 
 		/*
 		 * In GPDB, we should count the pgstat on segments and union them on
@@ -1057,8 +1066,11 @@ refresh_by_match_merge(Oid matviewOid, Oid tempOid, Oid relowner,
  * swapping is handled by the called function, so it is not needed here.
  */
 static void
-refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence)
+refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence,
+					 Oid ddl_userid)
 {
+	/* GGDB: ddl_userid is the userid that issued the command; see
+	 * finish_heap_swap(). */
 	finish_heap_swap(matviewOid, OIDNewHeap,
 					 false, /* is_system_catalog */
 					 false, /* swap_toast_by_content */
@@ -1066,7 +1078,8 @@ refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence)
 					 true, /* check_constraints */
 					 true, /* is_internal */
 					 RecentXmin, ReadNextMultiXactId(),
-					 relpersistence);
+					 relpersistence,
+					 ddl_userid);
 }
 
 /*

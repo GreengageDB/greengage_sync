@@ -1017,42 +1017,6 @@ index_create(Relation heapRelation,
 	/* done with pg_class */
 	table_close(pg_class, RowExclusiveLock);
 
-	{							/* MPP-7575: track index creation */
-		bool	 doIt	= true;
-		char	*subtyp = "INDEX";
-
-		/* MPP-7576: don't track internal namespace tables */
-		switch (namespaceId) 
-		{
-			case PG_CATALOG_NAMESPACE:
-				/* MPP-7773: don't track objects in system namespace
-				 * if modifying system tables (eg during upgrade)  
-				 */
-				if (allowSystemTableMods)
-					doIt = false;
-				break;
-
-			case PG_TOAST_NAMESPACE:
-			case PG_BITMAPINDEX_NAMESPACE:
-			case PG_AOSEGMENT_NAMESPACE:
-				doIt = false;
-				break;
-			default:
-				break;
-		}
-
-		if (doIt)
-			doIt = (!(isAnyTempNamespace(namespaceId)));
-
-		/* MPP-6929: metadata tracking */
-		if (doIt)
-			MetaTrackAddObject(RelationRelationId,
-							   RelationGetRelid(indexRelation),
-							   GetUserId(), /* not ownerid */
-							   "CREATE", subtyp
-					);
-	}
-
 	/*
 	 * now update the object id's of all the attribute tuple forms in the
 	 * index relation's tuple descriptor
@@ -3926,11 +3890,17 @@ reindex_index(Oid indexId, bool skip_constraint_checks, char persistence,
 		 * who ran the command, and we are inside the security-restricted
 		 * section this function opened above, where the current user is the
 		 * table's owner -- which is not who issued the REINDEX.
+		 *
+		 * CLUSTER and VACUUM FULL get here through cluster_rel(), which
+		 * switched to the owner before it called us: there save_userid is the
+		 * owner too.  They pass the userid that issued the command in
+		 * params->ddl_userid.
 		 */
 		if (doIt)
 			MetaTrackUpdObject(RelationRelationId,
 							   indexId,
-							   save_userid, /* not ownerid */
+							   OidIsValid(params->ddl_userid) ?
+							   params->ddl_userid : save_userid,	/* not ownerid */
 							   "VACUUM", subtyp
 					);
 	}
