@@ -90,7 +90,7 @@ typedef struct
 static void cluster_multiple_rels(List *rtcs, ClusterParams *params,
 								  ClusterStmt *stmt);
 static void rebuild_relation(Relation OldHeap, Oid indexOid, bool verbose,
-					  Oid ddl_userid);
+							Oid ddl_userid);
 static void copy_table_data(Oid OIDNewHeap, Oid OIDOldHeap, Oid OIDOldIndex,
 							bool verbose, bool *pSwapToastByContent,
 							TransactionId *pFreezeXid, MultiXactId *pCutoffMulti);
@@ -574,7 +574,8 @@ cluster_rel(Oid tableOid, Oid indexOid, ClusterParams *params, bool printError)
 
 	/* rebuild_relation does all the dirty work */
 	rebuild_relation(OldHeap, indexOid, verbose,
-					OidIsValid(params->ddl_userid) ? params->ddl_userid : save_userid);
+					 OidIsValid(params->ddl_userid) ?
+					 params->ddl_userid : save_userid);
 
 	/* NB: rebuild_relation does table_close() on OldHeap */
 

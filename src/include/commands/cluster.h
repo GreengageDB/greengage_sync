@@ -29,6 +29,7 @@
 typedef struct ClusterParams
 {
 	bits32		options;		/* bitmask of CLUOPT_* */
+
 	/*
 	 * GGDB: the userid that issued the command.  pg_stat_last_operation gets
 	 * that userid for the indexes that the rewrite of the table rebuilds.

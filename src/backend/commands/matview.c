@@ -81,7 +81,7 @@ static char *make_temptable_name_n(char *tempname, int n);
 static void refresh_by_match_merge(Oid matviewOid, Oid tempOid, Oid relowner,
 								   int save_sec_context);
 static void refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence,
-						  Oid ddl_userid);
+								  Oid ddl_userid);
 static bool is_usable_unique_index(Relation indexRel);
 static void OpenMatViewIncrementalMaintenance(void);
 static void CloseMatViewIncrementalMaintenance(void);
@@ -369,7 +369,7 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 							   ExclusiveLock, false, true, "__$");
 	LockRelationOid(OIDNewHeap, AccessExclusiveLock);
 	dest = CreateTransientRelDestReceiver(OIDNewHeap, matviewOid, concurrent, relpersistence,
-										  stmt->skipData, save_userid);
+										  stmt->skipData, InvalidOid);
 
 <<<<<<< HEAD
 	/*
@@ -1130,8 +1130,10 @@ static void
 refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence,
 					 Oid ddl_userid)
 {
-	/* GGDB: ddl_userid is the userid that issued the command; see
-	 * finish_heap_swap(). */
+	/*
+	 * GGDB: ddl_userid is the userid that issued the command.  See
+	 * finish_heap_swap().
+	 */
 	finish_heap_swap(matviewOid, OIDNewHeap,
 					 false, /* is_system_catalog */
 					 false, /* swap_toast_by_content */
