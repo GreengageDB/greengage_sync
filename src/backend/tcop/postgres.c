@@ -4974,6 +4974,13 @@ PostgresSingleUserMain(int argc, char *argv[],
 	/* Initialize MaxBackends */
 	InitializeMaxBackends();
 
+	/*
+	 * GGDB: no library is preloaded here, but Greengage's own structures make
+	 * their shared memory requests in process_shmem_requests().  Upstream
+	 * adds this call itself in 2103266a360.
+	 */
+	process_shmem_requests();
+
 	CreateSharedMemoryAndSemaphores();
 
 	/*

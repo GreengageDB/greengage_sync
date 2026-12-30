@@ -84,16 +84,9 @@
 #include "utils/syscache.h"
 #include "utils/timeout.h"
 
-<<<<<<< HEAD
 #include "utils/resource_manager.h"
 #include "utils/session_state.h"
 
-||||||| 2c7ea57e56c
-static int MaxBackends = 0;
-static int MaxBackendsInitialized = false;
-
-=======
->>>>>>> adadae45816
 static HeapTuple GetDatabaseTuple(const char *dbname);
 static HeapTuple GetDatabaseTupleByOid(Oid dboid);
 static void PerformAuthentication(Port *port);

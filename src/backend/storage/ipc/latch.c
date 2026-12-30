@@ -434,18 +434,10 @@ OwnLatch(Latch *latch)
 	Assert(signal_fd >= 0);
 #endif
 
-<<<<<<< HEAD
-	if (latch->owner_pid != 0)
-		elog(ERROR, "latch already owned by pid %d (is_set: %d)",
-			 latch->owner_pid, (int) latch->is_set);
-||||||| 2c7ea57e56c
-	if (latch->owner_pid != 0)
-		elog(ERROR, "latch already owned");
-=======
 	owner_pid = latch->owner_pid;
 	if (owner_pid != 0)
-		elog(PANIC, "latch already owned by PID %d", owner_pid);
->>>>>>> adadae45816
+		elog(PANIC, "latch already owned by PID %d (is_set: %d)",
+			 owner_pid, (int) latch->is_set);
 
 	latch->owner_pid = MyProcPid;
 }

@@ -396,16 +396,11 @@ WaitForProcSignalBarrier(uint64 generation)
 {
 	Assert(generation <= pg_atomic_read_u64(&ProcSignal->psh_barrierGeneration));
 
-<<<<<<< HEAD
-||||||| 2c7ea57e56c
-	for (int i = GetNumProcSignalSlots() - 1; i >= 0; i--)
-=======
 	elog(DEBUG1,
 		 "waiting for all backends to process ProcSignalBarrier generation "
 		 UINT64_FORMAT,
 		 generation);
 
->>>>>>> adadae45816
 	for (int i = NumProcSignalSlots - 1; i >= 0; i--)
 	{
 		ProcSignalSlot *slot = &ProcSignal->psh_slot[i];

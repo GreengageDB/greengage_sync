@@ -250,7 +250,13 @@ SharedSnapshotShmemSize(void)
 	size = offsetof(SharedSnapshotStruct, xips);
 	size = add_size(size, mul_size(slotSize, slotCount));
 
-	RequestNamedLWLockTranche("SharedSnapshotLocks", slotCount);
+	/*
+	 * GGDB: the RequestNamedLWLockTranche("SharedSnapshotLocks") call used to
+	 * live here.  Since PG15 it is only allowed while the shared-memory
+	 * requests are being processed, so process_shmem_requests() issues it;
+	 * this function reports a size and must stay free of side effects, being
+	 * called again for every caller of CalculateShmemSize().
+	 */
 
 	return MAXALIGN(size);
 }

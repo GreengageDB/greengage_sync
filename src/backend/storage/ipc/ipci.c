@@ -187,7 +187,6 @@ CalculateShmemSize(int *num_semaphores)
 	size = add_size(size, ShmemBackendArraySize());
 #endif
 
-<<<<<<< HEAD
 	size = add_size(size, tmShmemSize());
 	size = add_size(size, CancelBackendMsgShmemSize());
 	size = add_size(size, WorkFileShmemSize());
@@ -197,14 +196,7 @@ CalculateShmemSize(int *num_semaphores)
 	size = add_size(size, FaultInjector_ShmemSize());
 #endif
 
-	/* freeze the addin request size and include it */
-	addin_request_allowed = false;
-||||||| 2c7ea57e56c
-	/* freeze the addin request size and include it */
-	addin_request_allowed = false;
-=======
 	/* include additional requested shmem from preload libraries */
->>>>>>> adadae45816
 	size = add_size(size, total_addin_request);
 
 	/* might as well round it off to a multiple of a typical page size */
