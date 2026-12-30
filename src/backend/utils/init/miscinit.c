@@ -64,6 +64,7 @@
 #include "utils/resgroup.h"
 #include "utils/resource_manager.h"
 #include "utils/resscheduler.h"
+#include "utils/sharedsnapshot.h"
 
 
 #define DIRECTORY_LOCK_FILE		"postmaster.pid"
@@ -1804,11 +1805,19 @@ process_session_preload_libraries(void)
 
 /*
  * process any shared memory requests from preloaded libraries
+ *
+ * GGDB: Greengage's own structures make their requests here as well.  The
+ * bootstrap and single-user backends preload no library, but they call this
+ * function for these requests.
  */
 void
 process_shmem_requests(void)
 {
 	process_shmem_requests_in_progress = true;
+
+	/* GGDB: one lock per shared snapshot slot, see sharedsnapshot.c */
+	RequestNamedLWLockTranche("SharedSnapshotLocks", NUM_SHARED_SNAPSHOT_SLOTS);
+
 	if (shmem_request_hook)
 		shmem_request_hook();
 	process_shmem_requests_in_progress = false;
