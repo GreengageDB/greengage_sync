@@ -453,6 +453,43 @@ select * from cte;
 
 reset optimizer_trace_fallback;
 
+--
+-- A window frame offset may depend on the current row in Greengage.  Then
+-- count(*) over the frame is not monotonic, and a filter on it must not
+-- become a WindowAgg run condition.
+--
+create table t_runcond (id int, off int) distributed by (id);
+insert into t_runcond values (1, 2), (2, 0), (3, 0), (4, 0), (5, 4);
+analyze t_runcond;
+
+explain (costs off)
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and off following) c
+   from t_runcond) s
+where c <= 2;
+
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and off following) c
+   from t_runcond) s
+where c <= 2;
+
+select id, c from
+  (select id, count(*) over (order by id rows between off preceding and unbounded following) c
+   from t_runcond) s
+where c >= 3;
+
+-- A constant offset keeps the run condition.
+explain (costs off)
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and 1 following) c
+   from t_runcond) s
+where c <= 3;
+
+select id, c from
+  (select id, count(*) over (order by id rows between unbounded preceding and 1 following) c
+   from t_runcond) s
+where c <= 3;
+
 -- CLEANUP
 -- start_ignore
 drop schema bfv_olap cascade;

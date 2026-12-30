@@ -2538,6 +2538,20 @@ find_window_run_conditions(Query *subquery, RangeTblEntry *rte, Index rti,
 	wclause = (WindowClause *) list_nth(subquery->windowClause,
 										wfunc->winref - 1);
 
+	/*
+	 * GGDB: a frame offset may depend on the current row here.  Upstream
+	 * forbids that, and its support functions rely on a frame bound that
+	 * never moves backwards.  With such an offset a function that looks at
+	 * the frame, for example count(*), is not monotonic.  The test is the
+	 * one ExecInitWindowAgg() makes, written for a tree that is not planned
+	 * yet.
+	 */
+	if (contain_vars_of_level(wclause->startOffset, 0) ||
+		contain_volatile_functions(wclause->startOffset) ||
+		contain_vars_of_level(wclause->endOffset, 0) ||
+		contain_volatile_functions(wclause->endOffset))
+		return false;
+
 	req.type = T_SupportRequestWFuncMonotonic;
 	req.window_func = wfunc;
 	req.window_clause = wclause;
