@@ -348,8 +348,8 @@ FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
  mdt_indexed_i | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
 (2 rows)
 
--- REFRESH MATERIALIZED VIEW.  A segment receives the plan of the data query
--- and not the command: on the segments the entry names the owner.
+-- REFRESH MATERIALIZED VIEW.  The plan of the data query carries the user
+-- that issued the command to the segments.
 ANALYZE mdt_indexed;
 CREATE MATERIALIZED VIEW mdt_mv AS
 SELECT a, count(*) AS c FROM mdt_indexed GROUP BY a DISTRIBUTED BY (a);
@@ -375,7 +375,7 @@ FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
  mdt_indexed_i | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
  mdt_indexed_i | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
  mdt_mv_u      | CREATE     | INDEX   | 0:true:false 1:true:false 2:true:false
- mdt_mv_u      | VACUUM     | REINDEX | 0:false:true 1:false:true 2:false:true
+ mdt_mv_u      | VACUUM     | REINDEX | 0:true:false 1:true:false 2:true:false
 (4 rows)
 
 DROP MATERIALIZED VIEW mdt_mv;

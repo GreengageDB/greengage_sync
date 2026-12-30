@@ -761,6 +761,7 @@ _readRefreshClause(void)
 	READ_BOOL_FIELD(concurrent);
 	READ_BOOL_FIELD(skipData);
 	READ_NODE_FIELD(relation);
+	READ_OID_FIELD(ddl_userid);
 
 	READ_DONE();
 }

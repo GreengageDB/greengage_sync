@@ -191,8 +191,8 @@ SELECT objname, actionname, subtype,
        string_agg(seg::text || ':' || by_invoker::text || ':' || by_owner::text, ' ' ORDER BY seg) AS segments
 FROM pg_stat_last_operation_testview_segments GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
 
--- REFRESH MATERIALIZED VIEW.  A segment receives the plan of the data query
--- and not the command: on the segments the entry names the owner.
+-- REFRESH MATERIALIZED VIEW.  The plan of the data query carries the user
+-- that issued the command to the segments.
 ANALYZE mdt_indexed;
 CREATE MATERIALIZED VIEW mdt_mv AS
 SELECT a, count(*) AS c FROM mdt_indexed GROUP BY a DISTRIBUTED BY (a);
