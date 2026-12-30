@@ -28,7 +28,8 @@ extern ObjectAddress ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *qu
 										ParamListInfo params, QueryCompletion *qc);
 
 extern DestReceiver *CreateTransientRelDestReceiver(Oid oid, Oid oldreloid, bool concurrent,
-													char relpersistence, bool skipdata);
+													char relpersistence, bool skipdata,
+													Oid ddl_userid);
 
 extern bool MatViewIncrementalMaintenanceIsEnabled(void);
 

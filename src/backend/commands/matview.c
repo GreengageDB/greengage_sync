@@ -59,6 +59,7 @@ typedef struct
 	bool		concurrent;
 	bool		skipData;
 	char 		relpersistence;
+	Oid			ddl_userid;	/* GGDB: the userid that issued the command */
 	/* These fields are filled by transientrel_startup: */
 	Relation	transientrel;	/* relation to write to */
 	CommandId	output_cid;		/* cmin to insert in output tuples */
@@ -338,7 +339,7 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 							   ExclusiveLock, false, true, "__$");
 	LockRelationOid(OIDNewHeap, AccessExclusiveLock);
 	dest = CreateTransientRelDestReceiver(OIDNewHeap, matviewOid, concurrent, relpersistence,
-										  stmt->skipData);
+										  stmt->skipData, save_userid);
 
 	refreshClause = MakeRefreshClause(concurrent, stmt->skipData, stmt->relation);
 
@@ -348,6 +349,12 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 	 * In GPDB, we call refresh_matview_datafill() even when WITH NO DATA was
 	 * specified, because it will dispatch the operation to the segments.
 	 */
+	/*
+	 * GGDB: the userid that issued the command.  The plan of the data query
+	 * brings it to the segments.  See RefreshClause.
+	 */
+	refreshClause->ddl_userid = save_userid;
+
 	processed = refresh_matview_datafill(dest, dataQuery, queryString, refreshClause);
 
 	/* Make the matview match the newly generated data. */
@@ -514,7 +521,7 @@ refresh_matview_datafill(DestReceiver *dest, Query *query,
 
 DestReceiver *
 CreateTransientRelDestReceiver(Oid transientoid, Oid oldreloid, bool concurrent,
-							   char relpersistence, bool skipdata)
+							   char relpersistence, bool skipdata, Oid ddl_userid)
 {
 	DR_transientrel *self = (DR_transientrel *) palloc0(sizeof(DR_transientrel));
 
@@ -528,6 +535,7 @@ CreateTransientRelDestReceiver(Oid transientoid, Oid oldreloid, bool concurrent,
 	self->concurrent = concurrent;
 	self->skipData = skipdata;
 	self->relpersistence = relpersistence;
+	self->ddl_userid = ddl_userid;
 	self->processed = 0;
 
 	return (DestReceiver *) self;
@@ -586,7 +594,8 @@ transientrel_init(QueryDesc *queryDesc)
 	LockRelationOid(OIDNewHeap, AccessExclusiveLock);
 
 	queryDesc->dest = CreateTransientRelDestReceiver(OIDNewHeap, matviewOid, concurrent,
-													 relpersistence, refreshClause->skipData);
+													 relpersistence, refreshClause->skipData,
+													 refreshClause->ddl_userid);
 
 	table_close(matviewRel, NoLock);
 }
@@ -677,13 +686,11 @@ transientrel_shutdown(DestReceiver *self)
 
 		matviewRel = table_open(myState->oldreloid, NoLock);
 		/*
-		 * GGDB: InvalidOid: this segment does not know the userid that issued
-		 * the command.  It received the plan of the data query, and that plan
-		 * runs as the owner of the matview.  The row of the index on the
-		 * segments names the owner.
+		 * GGDB: this segment runs as the owner of the matview.  The plan
+		 * brought the userid that issued the command in the refresh clause.
 		 */
 		refresh_by_heap_swap(myState->oldreloid, myState->transientoid,
-							 myState->relpersistence, InvalidOid);
+							 myState->relpersistence, myState->ddl_userid);
 
 		/*
 		 * In GPDB, we should count the pgstat on segments and union them on

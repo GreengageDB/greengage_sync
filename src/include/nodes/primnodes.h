@@ -151,6 +151,12 @@ typedef struct RefreshClause
 	bool		concurrent;		/* allow concurrent access? */
 	bool		skipData;
 	RangeVar   *relation;		/* relation to insert into */
+	/*
+	 * GGDB: the userid that issued the command.  The segments get this plan
+	 * and rebuild the indexes of the matview from it.  pg_stat_last_operation
+	 * gets that userid for these indexes.
+	 */
+	Oid			ddl_userid;
 } RefreshClause;
 
 

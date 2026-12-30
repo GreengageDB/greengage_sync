@@ -1867,7 +1867,9 @@ _copyRefreshClause(const RefreshClause *from)
 	RefreshClause *newnode = makeNode(RefreshClause);
 
 	COPY_SCALAR_FIELD(concurrent);
+	COPY_SCALAR_FIELD(skipData);
 	COPY_NODE_FIELD(relation);
+	COPY_SCALAR_FIELD(ddl_userid);
 
 	return newnode;
 }

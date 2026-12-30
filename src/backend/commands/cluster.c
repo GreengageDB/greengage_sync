@@ -1718,9 +1718,8 @@ swap_relation_files(Oid r1, Oid r2, bool target_is_pg_class,
  * GGDB: ddl_userid is the userid that issued the command.  The rebuilt
  * indexes go into pg_stat_last_operation with that userid.  cluster_rel()
  * and ExecRefreshMatView() switched to the table owner before they came
- * here, so they pass the userid that they had before the switch.  The
- * callers that do not switch the userid, and a segment that does not know
- * that userid, pass InvalidOid.
+ * here, so they pass the userid that they had before the switch.
+ * ATRewriteTables() does not switch the userid and passes InvalidOid.
  */
 void
 finish_heap_swap(Oid OIDOldHeap, Oid OIDNewHeap,
