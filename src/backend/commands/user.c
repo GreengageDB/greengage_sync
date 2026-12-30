@@ -1248,7 +1248,7 @@ AlterRole(ParseState *pstate, AlterRoleStmt *stmt)
 	 */
 	if (drolemembers)
 	{
-		List	   *rolemembers	= (List *) drolemembers->arg;
+		List	   *rolemembers = (List *) drolemembers->arg;
 
 		CommandCounterIncrement();
 

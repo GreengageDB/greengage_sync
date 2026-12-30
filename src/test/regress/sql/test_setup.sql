@@ -300,7 +300,7 @@ CREATE FUNCTION ttdummy ()
     AS :'regresslib'
     LANGUAGE C READS SQL DATA;
 
-CREATE FUNCTION get_column_offset (oid[])
+CREATE FUNCTION get_columns_length(oid[])
     RETURNS int
     AS :'regresslib'
     LANGUAGE C STRICT STABLE PARALLEL SAFE;

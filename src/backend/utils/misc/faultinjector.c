@@ -818,6 +818,20 @@ FaultInjector_SetFaultInjection(
 				   entryLocal->numTimesTriggered - entryLocal->startOccurrence < entry->extraArg - 1)
 			{
 				pg_usleep(200000);  /* 0.2 sec */
+
+				/*
+				 * GGDB: a backend that sleeps without processing interrupts
+				 * never absorbs a ProcSignalBarrier, and the process that
+				 * emitted the barrier waits for every backend of the segment.
+				 * Since e2f65f42555 the tablespace unlink reaches such a
+				 * barrier on every platform, so on a mirror this loop and the
+				 * startup process deadlock: redo stops until the barrier is
+				 * absorbed, and the fault this loop waits for is one that only
+				 * redo can trigger.  Process interrupts between the sleeps, the
+				 * way the infinite-loop fault above does.
+				 */
+				CHECK_FOR_INTERRUPTS();
+
 				retry_count--;
 				if (!retry_count)
 				{

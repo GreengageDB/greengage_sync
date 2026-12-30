@@ -649,6 +649,33 @@ get_memoize_path(PlannerInfo *root, RelOptInfo *innerrel,
 									&hash_operators,
 									&binary_mode))
 	{
+		double		calls = outer_path->rows;
+
+		/*
+		 * GGDB: put the call count back on the scale the distinct-value
+		 * estimate uses.  In Greengage a path's rows are the rows one segment
+		 * produces (ADJUST_BASESCAN in costsize.c divides a scan's estimate by
+		 * the number of segments), while the distinct count that
+		 * cost_memoize_rescan() takes from estimate_num_groups() is
+		 * cluster-wide.  Dividing only the call count by the segment count
+		 * leaves an estimated hit ratio that is too low by that factor, and no
+		 * Memoize path survives add_path().  Scale a partitioned path's rows
+		 * back up -- which is what the parent relation's rows gave before
+		 * 1e731ed12aa, except that the outer path's own estimate keeps
+		 * upstream's point: a parameterization applied above this join belongs
+		 * in the number of rescans.
+		 *
+		 * The product is capped at the relation's own cluster-wide estimate:
+		 * clamp_row_est() rounds every per-segment estimate up to a whole row,
+		 * so for a handful of rows the scaled-up count can exceed the rows the
+		 * relation has at all (2 rows over 3 segments clamp to 1 each, and 1 * 3
+		 * is 3).  Without the cap those few-row joins get a Memoize path that
+		 * neither upstream nor Greengage used to produce.
+		 */
+		if (CdbPathLocus_IsPartitioned(outer_path->locus))
+			calls = Min(calls * CdbPathLocus_NumSegments(outer_path->locus),
+						outer_path->parent->rows);
+
 		return (Path *) create_memoize_path(root,
 											innerrel,
 											inner_path,
@@ -656,7 +683,7 @@ get_memoize_path(PlannerInfo *root, RelOptInfo *innerrel,
 											hash_operators,
 											extra->inner_unique,
 											binary_mode,
-											outer_path->parent->rows);
+											calls);
 	}
 
 	return NULL;
@@ -1326,7 +1353,7 @@ sort_inner_and_outer(PlannerInfo *root,
 
 	foreach(l, all_pathkeys)
 	{
-		PathKey	   *front_pathkey = (PathKey *) lfirst(l);
+		PathKey    *front_pathkey = (PathKey *) lfirst(l);
 		List	   *cur_mergeclauses;
 		List	   *outerkeys;
 		List	   *innerkeys;

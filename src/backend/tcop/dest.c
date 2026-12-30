@@ -150,7 +150,8 @@ CreateDestReceiver(CommandDest dest)
 			return CreateSQLFunctionDestReceiver();
 
 		case DestTransientRel:
-			return CreateTransientRelDestReceiver(InvalidOid, InvalidOid, false, 't', false);
+			return CreateTransientRelDestReceiver(InvalidOid, InvalidOid, false, 't', false,
+												  InvalidOid);
 
 		case DestTupleQueue:
 			return CreateTupleQueueDestReceiver(NULL);

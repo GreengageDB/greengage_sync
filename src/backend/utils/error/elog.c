@@ -2100,6 +2100,24 @@ ReThrowError(ErrorData *edata)
 	/* Reset the assoc_context to be ErrorContext */
 	newedata->assoc_context = ErrorContext;
 
+	/*
+	 * GGDB: Reset the interrupt holdoff counters, the way errfinish() does
+	 * for an error raised in this process.
+	 *
+	 * Upstream only ever re-throws from inside an error handler, where
+	 * errfinish() has already done this at the original throw.  Greengage
+	 * also re-throws errors that a QE reported and that were never raised
+	 * here, so the dispatching code may well be inside a HOLD_INTERRUPTS()
+	 * section -- doPrepareTransaction() dispatches DTX_PROTOCOL_COMMAND_PREPARE
+	 * inside one -- whose RESUME_INTERRUPTS() the longjmp below skips.
+	 * Nothing recovers a leaked holdoff count afterwards: ProcessInterrupts()
+	 * returns at once while it is non-zero, so the backend stops absorbing
+	 * ProcSignalBarriers, and the next emitter -- DROP DATABASE, for one --
+	 * waits for this backend forever.
+	 */
+	InterruptHoldoffCount = 0;
+	QueryCancelHoldoffCount = 0;
+
 	recursion_depth--;
 	PG_RE_THROW();
 }
@@ -2861,7 +2879,7 @@ write_console(const char *line, int len)
 	/*
 	 * Conversion on non-win32 platforms is not implemented yet. It requires
 	 * non-throw version of pg_do_encoding_conversion(), that converts
-	 * unconvertable characters to '?' without errors.
+	 * unconvertible characters to '?' without errors.
 	 *
 	 * XXX: We have a no-throw version now. It doesn't convert to '?' though.
 	 */
@@ -3275,7 +3293,6 @@ log_line_prefix(StringInfo buf, ErrorData *edata)
 						appendStringInfo(buf, "%*s", padding, psdisp);
 					else
 						appendBinaryStringInfo(buf, psdisp, displen);
-
 				}
 				else if (padding != 0)
 					appendStringInfoSpaces(buf,
@@ -3314,7 +3331,6 @@ log_line_prefix(StringInfo buf, ErrorData *edata)
 							appendStringInfo(buf, "(%s)",
 											 MyProcPort->remote_port);
 					}
-
 				}
 				else if (padding != 0)
 					appendStringInfoSpaces(buf,

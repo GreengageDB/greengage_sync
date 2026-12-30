@@ -1,4 +1,5 @@
 #include "postgres.h"
+#include "miscadmin.h"
 #include "storage/lwlock.h"
 #include "storage/shmem.h"
 #include "utils/guc.h"
@@ -12,6 +13,21 @@
 char  *nls_date_format = NULL;
 char  *orafce_timezone = NULL;
 
+/*
+ * Shared memory may only be requested from a shmem_request_hook, which the
+ * postmaster calls once all the preloaded libraries are loaded.
+ */
+static shmem_request_hook_type prev_shmem_request_hook = NULL;
+
+static void
+orafce_shmem_request(void)
+{
+	if (prev_shmem_request_hook)
+		prev_shmem_request_hook();
+
+	RequestAddinShmemSpace(SHMEMMSGSZ);
+}
+
 void
 _PG_init(void)
 {
@@ -22,7 +38,8 @@ _PG_init(void)
 
 #endif
 
-	RequestAddinShmemSpace(SHMEMMSGSZ);
+	prev_shmem_request_hook = shmem_request_hook;
+	shmem_request_hook = orafce_shmem_request;
 
 	/* Define custom GUC variables. */
 	DefineCustomStringVariable("orafce.nls_date_format",

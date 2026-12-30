@@ -2768,6 +2768,53 @@ cdbpath_scans_all_resultrels_walker(const Path *path, List *resultRelations,
 			}
 			break;
 
+		/*
+		 * GGDB: wrappers that pass their subpath's rows through unchanged.
+		 * None of them can make a scan appear or disappear, so what we are
+		 * looking for is whatever sits below them.  A MERGE subplan reaches
+		 * us as a ProjectionPath over the join -- preprocess_targetlist()
+		 * adds a resjunk entry for every Var an action's targetlist or
+		 * condition takes from a relation other than the target, which leaves
+		 * the join's own pathtarget behind and makes
+		 * apply_projection_to_path() interpose a (dummy) projection -- and
+		 * the target's scan sits under a Material, Memoize or Sort whenever
+		 * the join it feeds is a nestloop or a mergejoin.
+		 *
+		 * A SubqueryScanPath is deliberately not here: its child belongs to
+		 * another range table, so a relid below it means nothing to us.  The
+		 * MERGE target is always a plain relation of the top query.
+		 */
+		case T_ProjectionPath:
+			scanned = cdbpath_scans_all_resultrels_walker(((ProjectionPath *) path)->subpath,
+														  resultRelations,
+														  scanned, depth + 1);
+			break;
+
+		case T_ProjectSetPath:
+			scanned = cdbpath_scans_all_resultrels_walker(((ProjectSetPath *) path)->subpath,
+														  resultRelations,
+														  scanned, depth + 1);
+			break;
+
+		case T_MaterialPath:
+			scanned = cdbpath_scans_all_resultrels_walker(((MaterialPath *) path)->subpath,
+														  resultRelations,
+														  scanned, depth + 1);
+			break;
+
+		case T_MemoizePath:
+			scanned = cdbpath_scans_all_resultrels_walker(((MemoizePath *) path)->subpath,
+														  resultRelations,
+														  scanned, depth + 1);
+			break;
+
+		case T_SortPath:
+		case T_IncrementalSortPath:
+			scanned = cdbpath_scans_all_resultrels_walker(((SortPath *) path)->subpath,
+														  resultRelations,
+														  scanned, depth + 1);
+			break;
+
 		case T_AppendPath:
 		case T_MergeAppendPath:
 			{

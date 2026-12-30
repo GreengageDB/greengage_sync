@@ -11,6 +11,10 @@ DATA = citext--1.4.sql \
 	citext--1.0--1.1.sql
 PGFILEDESC = "citext - case-insensitive character string data type"
 
+# GGDB: create_index_acl (upstream 00377b9a02b) is not run.  Its index
+# expression calls a function whose body is "SET search_path = s; SELECT true",
+# which a QE refuses to execute on a slice, and its UNIQUE index and EXCLUDE
+# constraints do not contain the distribution key.
 REGRESS = citext citext_utf8
 REGRESS_OPTS += --init-file=$(top_srcdir)/src/test/regress/init_file
 

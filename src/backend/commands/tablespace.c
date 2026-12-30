@@ -68,6 +68,7 @@
 #include "access/xact.h"
 #include "access/xloginsert.h"
 #include "access/xlogutils.h"
+#include "catalog/binary_upgrade.h"
 #include "catalog/catalog.h"
 #include "catalog/dependency.h"
 #include "catalog/indexing.h"
@@ -898,6 +899,36 @@ create_tablespace_directories(const char *location, const Oid tablespaceoid)
 
 
 /*
+ * GGDB: EmitProcSignalBarrier() + WaitForProcSignalBarrier(), for a caller
+ * that runs with interrupts held off.
+ *
+ * WaitForProcSignalBarrier() waits for every backend, this one included, and a
+ * backend absorbs its own barrier only from CHECK_FOR_INTERRUPTS().  Upstream
+ * reaches these barriers from DropTableSpace() and tblspc_redo(), where
+ * interrupts are enabled; Greengage unlinks the directory at the very end of
+ * the transaction instead, and CommitTransaction(), AbortTransaction() and
+ * FinishPreparedTransaction() all hold interrupts off there, which makes
+ * CHECK_FOR_INTERRUPTS() a no-op.  Absorb the barrier by hand, or the wait
+ * below never ends.
+ */
+static void
+wait_for_smgrrelease_barrier(void)
+{
+	uint64		generation = EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE);
+
+	/*
+	 * EmitProcSignalBarrier() signalled us too, so the flag is normally
+	 * already set by the time we get here; set it unconditionally so that we
+	 * do not depend on the signal having been delivered yet.
+	 * ProcessProcSignalBarrier() is a no-op once the barrier is absorbed.
+	 */
+	ProcSignalBarrierPending = true;
+	ProcessProcSignalBarrier();
+
+	WaitForProcSignalBarrier(generation);
+}
+
+/*
  * This block was moved from DropTableSpace, just before inserting the
  * XLOG_TBLSPC_CREATE record we'd drop the directories.
  *
@@ -937,11 +968,10 @@ unlink_without_redo(Oid tablespace_oid_to_unlink)
 		 * use a global barrier to ask all backends to close all files, and
 		 * wait until they're finished.
 		 */
-#if defined(USE_BARRIER_SMGRRELEASE)
 		LWLockRelease(TablespaceCreateLock);
-		WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
+		wait_for_smgrrelease_barrier();
 		LWLockAcquire(TablespaceCreateLock, LW_EXCLUSIVE);
-#endif
+
 		/* And now try again. */
 		if (!destroy_tablespace_directories(tablespace_oid_to_unlink, is_redo_flag_for_destroy_tablespace_directories))
 		{
@@ -966,6 +996,19 @@ static void
 unlink_during_redo(Oid tablepace_oid_to_unlink)
 {
 	/*
+	 * Close all smgr fds in all backends.
+	 *
+	 * GGDB: upstream reaches this barrier from tblspc_redo() holding no lock,
+	 * but Greengage replays the unlink from the commit record, with
+	 * TablespaceCreateLock held by UnlinkTablespaceDirectory().  Drop the lock
+	 * while we wait, the way DropTableSpace() and unlink_without_redo() do: a
+	 * backend blocked on an LWLock never absorbs the barrier.
+	 */
+	LWLockRelease(TablespaceCreateLock);
+	wait_for_smgrrelease_barrier();
+	LWLockAcquire(TablespaceCreateLock, LW_EXCLUSIVE);
+
+	/*
 	 * If we issued a WAL record for a drop tablespace it implies that
 	 * there were no files in it at all when the DROP was done. That means
 	 * that no permanent objects can exist in it at this point.
@@ -982,11 +1025,6 @@ unlink_during_redo(Oid tablepace_oid_to_unlink)
 	 */
 	if (!destroy_tablespace_directories(tablepace_oid_to_unlink, true))
 	{
-#if defined(USE_BARRIER_SMGRRELEASE)
-		/* Close all smgr fds in all backends. */
-		WaitForProcSignalBarrier(EmitProcSignalBarrier(PROCSIGNAL_BARRIER_SMGRRELEASE));
-#endif
-
 		ResolveRecoveryConflictWithTablespace(tablepace_oid_to_unlink);
 
 		/*

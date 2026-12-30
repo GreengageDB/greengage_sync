@@ -1727,7 +1727,7 @@ vac_update_relstats(Relation relation,
 		TransactionIdIsValid(oldfrozenxid) &&
 		oldfrozenxid != frozenxid)
 	{
-		bool	update = false;
+		bool		update = false;
 
 		if (TransactionIdPrecedes(oldfrozenxid, frozenxid))
 			update = true;
@@ -1750,7 +1750,7 @@ vac_update_relstats(Relation relation,
 		*minmulti_updated = false;
 	if (MultiXactIdIsValid(minmulti) && oldminmulti != minmulti)
 	{
-		bool	update = false;
+		bool		update = false;
 
 		if (MultiXactIdPrecedes(oldminmulti, minmulti))
 			update = true;
@@ -2584,6 +2584,13 @@ vacuum_rel(Oid relid, RangeVar *relation, VacuumParams *params,
 
 		if ((params->options & VACOPT_VERBOSE) != 0)
 			cluster_params.options |= CLUOPT_VERBOSE;
+
+		/*
+		 * GGDB: we switched to the table owner above.  cluster_rel() records
+		 * the user that issued the command for the rebuilt indexes, so give it
+		 * the userid that we had before the switch.
+		 */
+		cluster_params.ddl_userid = save_userid;
 
 		/* VACUUM FULL is now a variant of CLUSTER; see cluster.c */
 		cluster_rel(relid, InvalidOid, &cluster_params, true);

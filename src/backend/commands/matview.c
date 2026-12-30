@@ -59,6 +59,7 @@ typedef struct
 	bool		concurrent;
 	bool		skipData;
 	char 		relpersistence;
+	Oid			ddl_userid;	/* GGDB: the userid that issued the command */
 	/* These fields are filled by transientrel_startup: */
 	Relation	transientrel;	/* relation to write to */
 	CommandId	output_cid;		/* cmin to insert in output tuples */
@@ -79,7 +80,8 @@ static uint64 refresh_matview_datafill(DestReceiver *dest, Query *query,
 static char *make_temptable_name_n(char *tempname, int n);
 static void refresh_by_match_merge(Oid matviewOid, Oid tempOid, Oid relowner,
 								   int save_sec_context);
-static void refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence);
+static void refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence,
+								  Oid ddl_userid);
 static bool is_usable_unique_index(Relation indexRel);
 static void OpenMatViewIncrementalMaintenance(void);
 static void CloseMatViewIncrementalMaintenance(void);
@@ -193,6 +195,17 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 										  lockmode, 0,
 										  RangeVarCallbackOwnsTable, NULL);
 	matviewRel = table_open(matviewOid, NoLock);
+	relowner = matviewRel->rd_rel->relowner;
+
+	/*
+	 * Switch to the owner's userid, so that any functions are run as that
+	 * user.  Also lock down security-restricted operations and arrange to
+	 * make GUC variable changes local to this command.
+	 */
+	GetUserIdAndSecContext(&save_userid, &save_sec_context);
+	SetUserIdAndSecContext(relowner,
+						   save_sec_context | SECURITY_RESTRICTED_OPERATION);
+	save_nestlevel = NewGUCNestLevel();
 
 	/* Make sure it is a materialized view. */
 	if (matviewRel->rd_rel->relkind != RELKIND_MATVIEW)
@@ -305,19 +318,6 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 
 	dataQuery->parentStmtType = PARENTSTMTTYPE_REFRESH_MATVIEW;
 
-	relowner = matviewRel->rd_rel->relowner;
-
-	/*
-	 * Switch to the owner's userid, so that any functions are run as that
-	 * user.  Also arrange to make GUC variable changes local to this command.
-	 * Don't lock it down too tight to create a temporary table just yet.  We
-	 * will switch modes when we are about to execute user code.
-	 */
-	GetUserIdAndSecContext(&save_userid, &save_sec_context);
-	SetUserIdAndSecContext(relowner,
-						   save_sec_context | SECURITY_LOCAL_USERID_CHANGE);
-	save_nestlevel = NewGUCNestLevel();
-
 	/* Concurrent refresh builds new data in temp tablespace, and does diff. */
 	if (concurrent)
 	{
@@ -339,13 +339,7 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 							   ExclusiveLock, false, true, "__$");
 	LockRelationOid(OIDNewHeap, AccessExclusiveLock);
 	dest = CreateTransientRelDestReceiver(OIDNewHeap, matviewOid, concurrent, relpersistence,
-										  stmt->skipData);
-
-	/*
-	 * Now lock down security-restricted operations.
-	 */
-	SetUserIdAndSecContext(relowner,
-						   save_sec_context | SECURITY_RESTRICTED_OPERATION);
+										  stmt->skipData, InvalidOid);
 
 	refreshClause = MakeRefreshClause(concurrent, stmt->skipData, stmt->relation);
 
@@ -355,6 +349,12 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 	 * In GPDB, we call refresh_matview_datafill() even when WITH NO DATA was
 	 * specified, because it will dispatch the operation to the segments.
 	 */
+	/*
+	 * GGDB: the userid that issued the command.  The plan of the data query
+	 * brings it to the segments.  See RefreshClause.
+	 */
+	refreshClause->ddl_userid = save_userid;
+
 	processed = refresh_matview_datafill(dest, dataQuery, queryString, refreshClause);
 
 	/* Make the matview match the newly generated data. */
@@ -377,13 +377,14 @@ ExecRefreshMatView(RefreshMatViewStmt *stmt, const char *queryString,
 	}
 	else
 	{
-		refresh_by_heap_swap(matviewOid, OIDNewHeap, relpersistence);
+		refresh_by_heap_swap(matviewOid, OIDNewHeap, relpersistence,
+							 save_userid);
 
 		/*
 		 * Inform cumulative stats system about our activity: basically, we
 		 * truncated the matview and inserted some new data.  (The concurrent
-		 * code path above doesn't need to worry about this because the inserts
-		 * and deletes it issues get counted by lower-level code.)
+		 * code path above doesn't need to worry about this because the
+		 * inserts and deletes it issues get counted by lower-level code.)
 		 *
 		 * In GPDB, we should count the pgstat on segments and union them on
 		 * QD, so both the segments and coordinator will have pgstat for this
@@ -520,7 +521,7 @@ refresh_matview_datafill(DestReceiver *dest, Query *query,
 
 DestReceiver *
 CreateTransientRelDestReceiver(Oid transientoid, Oid oldreloid, bool concurrent,
-							   char relpersistence, bool skipdata)
+							   char relpersistence, bool skipdata, Oid ddl_userid)
 {
 	DR_transientrel *self = (DR_transientrel *) palloc0(sizeof(DR_transientrel));
 
@@ -534,6 +535,7 @@ CreateTransientRelDestReceiver(Oid transientoid, Oid oldreloid, bool concurrent,
 	self->concurrent = concurrent;
 	self->skipData = skipdata;
 	self->relpersistence = relpersistence;
+	self->ddl_userid = ddl_userid;
 	self->processed = 0;
 
 	return (DestReceiver *) self;
@@ -592,7 +594,8 @@ transientrel_init(QueryDesc *queryDesc)
 	LockRelationOid(OIDNewHeap, AccessExclusiveLock);
 
 	queryDesc->dest = CreateTransientRelDestReceiver(OIDNewHeap, matviewOid, concurrent,
-													 relpersistence, refreshClause->skipData);
+													 relpersistence, refreshClause->skipData,
+													 refreshClause->ddl_userid);
 
 	table_close(matviewRel, NoLock);
 }
@@ -682,7 +685,12 @@ transientrel_shutdown(DestReceiver *self)
 		Relation	matviewRel;
 
 		matviewRel = table_open(myState->oldreloid, NoLock);
-		refresh_by_heap_swap(myState->oldreloid, myState->transientoid, myState->relpersistence);
+		/*
+		 * GGDB: this segment runs as the owner of the matview.  The plan
+		 * brought the userid that issued the command in the refresh clause.
+		 */
+		refresh_by_heap_swap(myState->oldreloid, myState->transientoid,
+							 myState->relpersistence, myState->ddl_userid);
 
 		/*
 		 * In GPDB, we should count the pgstat on segments and union them on
@@ -1065,8 +1073,13 @@ refresh_by_match_merge(Oid matviewOid, Oid tempOid, Oid relowner,
  * swapping is handled by the called function, so it is not needed here.
  */
 static void
-refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence)
+refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence,
+					 Oid ddl_userid)
 {
+	/*
+	 * GGDB: ddl_userid is the userid that issued the command.  See
+	 * finish_heap_swap().
+	 */
 	finish_heap_swap(matviewOid, OIDNewHeap,
 					 false, /* is_system_catalog */
 					 false, /* swap_toast_by_content */
@@ -1074,7 +1087,8 @@ refresh_by_heap_swap(Oid matviewOid, Oid OIDNewHeap, char relpersistence)
 					 true, /* check_constraints */
 					 true, /* is_internal */
 					 RecentXmin, ReadNextMultiXactId(),
-					 relpersistence);
+					 relpersistence,
+					 ddl_userid);
 }
 
 /*
